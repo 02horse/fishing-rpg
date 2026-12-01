@@ -4017,6 +4017,7 @@ function animate(ts) {
       if (cur.boss) { const np = prog >= 70 ? 2 : prog >= 35 ? 1 : 0; if (np > bossPh) { bossPh = np; bossSurge = 1.5; bossT = 2.5; say(np === 2 ? '🌊 주인이 마지막 발악을 한다!!' : '🌊 주인이 거세게 저항한다!'); } }
 
       if (cur.boss) { bossT -= dt; if (bossT <= 0) { bossSurge = 1.1; bossT = 4.5 + Math.random() * 3; } if (bossSurge > 0) { bossSurge -= dt; if (held) ten += 42 * (1 + 0.3 * bossPh) * dt / (1 + 0.5 * coopCount()); } }
+      if (cur.coop && prog > 100) prog = 100;
       ten = Math.max(0, ten); rodStress(dt, ten / maxTension, rodLv);
       const ratio = Math.min(1, prog / 100);
       bobWorldPos.z = bobTargetPos.z + (2.5 - bobTargetPos.z) * ratio;
@@ -4036,11 +4037,11 @@ function animate(ts) {
       if (ten >= maxTension && hasMod('net') && !netUsed) { netUsed = true; ten = maxTension * 0.55; say('🥅 대형 뜰채로 줄이 끊어지기 직전에 구했어요! (이번 낚시터 1회)'); }
       else if (ten >= maxTension) {
         ph = 'idle'; bobberMesh.visible = false; fishingLineObj.visible = false; fHud.style.display = 'none';
-        syncPlayerState(true); say('장력 한계 초과! 낚싯줄이 끊어졌습니다!' + lureLoss());
+        syncPlayerState(true); say('장력 한계 초과! 낚싯줄이 끊어졌습니다!' + lureLoss()); if (cur.coop) { try { zcOut('line'); } catch (e) { } }
       } else if (prog <= 0) {
         ph = 'idle'; bobberMesh.visible = false; fishingLineObj.visible = false; fHud.style.display = 'none';
-        syncPlayerState(true); say('물고기가 바늘을 털고 도망쳤습니다...');
-      } else if (prog >= 100) {
+        syncPlayerState(true); say('물고기가 바늘을 털고 도망쳤습니다...'); if (cur.coop) { try { zcOut('lost'); } catch (e) { } }
+      } else if (prog >= 100 && !cur.coop) {
         fHud.style.display = 'none';
         bobberMesh.visible = false;
         fishingLineObj.visible = false;
@@ -7376,7 +7377,7 @@ evRender = function () {
   const sec = (t, d, btns) => { const c = document.createElement('div'); c.style.cssText = 'background:#0f222e;border-radius:12px;padding:10px;margin-bottom:8px'; const h = document.createElement('div'); h.style.cssText = 'font-weight:800;font-size:14px'; h.textContent = t; c.appendChild(h); if (d) { const x = document.createElement('div'); x.style.cssText = 'font-size:12.5px;opacity:.85;margin:4px 0;white-space:pre-line'; x.textContent = d; c.appendChild(x); } const r = document.createElement('div'); r.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px'; (btns || []).forEach(([l, f, dis, on]) => { const b = document.createElement('button'); b.textContent = l; b.disabled = !!dis; b.style.cssText = 'padding:7px 11px;border:0;border-radius:9px;background:' + (dis ? '#455a64' : on ? '#81c784' : '#ffd54f') + ';font-weight:800;cursor:pointer;color:#222'; b.onclick = () => { f(); evRender(); }; r.appendChild(b); }); if (btns && btns.length) c.appendChild(r); B.appendChild(c); };
   if (EVP.tab === 'boss') {
     const L = zlNow(), N = zlNext(), peers = Object.values(mp.peers || {}).filter(p => p.uid !== zrMe() && Date.now() - (p.updatedAt || 0) < 30000).length;
-    sec('🐋 3인 협동 보스', `세 명이 역할을 나눠 거대한 보스와 싸워요 (12라운드)\n🧵줄 관리: 초록 불이 켜질 때 줄 당기기 · 🎣유인: 보스가 쏠리는 방향 버튼 · 🥅그물: 초록 불에 던지기\n성공률 75% 이상이면 승리! 보상: 2명 3,000G / 3명 4,500G + 보물 (10분 쿨타임) · 승리 ${state.zr.wins}회 · 현재 접속 형제 ${peers}명`, [['협동 시작', zrStart, !!ZR || !mp.roomId || peers < 1], ['혼자 연습', () => { if (!ZR) zrBegin(Date.now() + '', [zrMe()], Math.floor(Math.random() * 1e6)); }, !!ZR]]);
+    sec('🐋 3인 협동 보스', `낚시터에 서서 시작하면 형제들과 함께 진짜 낚시로 거대 보스와 싸워요\n🎣 평소 낚시처럼 꾹 눌러 감기 · 보스가 날뛰거나 줄이 팽팽하면 손 떼기 · 먼저 줄이 끊기면 탈락 (2명 이상 끌어올리면 승리, 100초 제한)\n시작 전 낚시터(배 제외)에 서 계세요! 보상: 2명 3,000G / 3명 4,500G + 보물 (10분 쿨타임) · 승리 ${state.zr.wins}회 · 현재 접속 형제 ${peers}명`, [['협동 시작', () => { zcStart(); }, !!ZC || !mp.roomId || peers < 1], ['혼자 연습', () => { zcSolo(); }, !!ZC]]);
     sec('🌟 전설의 물고기 토벌전', L ? `지금 출현 중! ${S[L.spot].name} · 「${L.fish.n}」 ${L.fish.cm[0]}~${L.fish.cm[1]}cm · 남은 ${Math.floor(L.left / 60)}분 ${L.left % 60}초\n해당 낚시터에서 입질이 오면 12% 확률로 전설이 물려요 (주인보다 훨씬 힘들어요)` : `매시 정각부터 15분간 낚시터 한 곳에 출현해요.\n다음: ${N.in}분 후 · ${S[N.spot].name} · 「${N.fish.n}」`, []);
     sec('📖 전설의 물고기 도감', ZLEG.map(f => `${state.zl.dex[f.n] ? '✅' : '▫️'} ${f.n} ${state.zl.dex[f.n] ? `(최고 ${state.zl.dex[f.n].max}cm · ${state.zl.dex[f.n].n}회${state.zl.first[f.n] ? ' · 🏅최초' : ''})` : ''}`).join('\n'), []);
   } else {
@@ -7550,8 +7551,8 @@ evRender = function () {
     if (d) { const rk = duRank(d), left = d.st === 'lobby' ? Math.max(0, Math.ceil((d.start - Date.now()) / 1000)) : Math.max(0, Math.ceil((d.end - Date.now()) / 1000)); const unit = d.mode === 'w' ? 'kg' : d.mode === 'g' ? 'G' : ''; sec(`${DUM[d.mode].n} · ${d.st === 'lobby' ? `시작까지 ${left}초` : d.st === 'run' ? `남은 ${left}초` : '종료'}${d.stake ? ` · 참가비 ${d.stake}G` : ''}`, DUM[d.mode].d + '\n' + rk.map((q, i) => `${i + 1}. ${q.nick} ${q.v == null ? '-' : d.mode === 'r' ? '✅ 달성' : q.v + unit}`).join('\n'), d.st === 'lobby' && !d.joined ? [['참가하기', duJoin, d.stake > state.gold]] : []); }
   } else {
     const f = wgFish(Math.floor(Date.now() / 60000)), w = g.wg, now = Math.floor(Date.now() / 60000), done = w.guess != null && w.slot === now, secLeft = 60 - Math.floor((Date.now() / 1000) % 60);
-    sec('⚖️ 무게 맞히기', `이번 1분의 물고기: 길이 ${f.cm}cm · ${f.body}\n몸무게(kg)를 맞혀보세요! 오차 5%↓ 800G · 12%↓ 300G · 25%↓ 100G (하루 보상 5회)\n${done ? `내 답 ${w.guess}kg 제출 완료 — ${secLeft}초 뒤 결과` : `남은 ${secLeft}초`}\n${w.last ? '지난 결과: ' + w.last : ''}`, []);
-    if (!done) { const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;margin-bottom:8px'; const inp = document.createElement('input'); inp.type = 'number'; inp.step = '0.01'; inp.placeholder = '예상 kg'; inp.id = 'wg-in'; inp.style.cssText = 'flex:1;padding:8px;border-radius:9px;border:0;font-size:14px'; const b = document.createElement('button'); b.textContent = '제출'; b.style.cssText = 'padding:8px 14px;border:0;border-radius:9px;background:#ffd54f;font-weight:800;cursor:pointer'; b.onclick = () => { if (wgGuess(inp.value)) evRender(); }; row.append(inp, b); B.appendChild(row); }
+    sec('⚖️ 무게 맞히기', `이번 1분의 물고기: 길이 ${f.cm}cm · ${f.body}\n몸무게(kg)를 맞혀보세요! 오차 5%↓ 800G · 12%↓ 300G · 25%↓ 100G (하루 보상 5회)\n${done ? `내 답 ${w.guess}kg 제출 완료 — ${secLeft}초 뒤 결과` : `남은 ${secLeft}초`}\n${w.last ? '지난 결과: ' + w.last : ''}`, [['🎬 무게 맞히기 쇼 시작', () => { try { EVP.open = false; EVP.el.style.display = 'none'; } catch (e) { } wgShow(); }]]);
+    if (false) { const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;margin-bottom:8px'; const inp = document.createElement('input'); inp.type = 'number'; inp.step = '0.01'; inp.placeholder = '예상 kg'; inp.id = 'wg-in'; inp.style.cssText = 'flex:1;padding:8px;border-radius:9px;border:0;font-size:14px'; const b = document.createElement('button'); b.textContent = '제출'; b.style.cssText = 'padding:8px 14px;border:0;border-radius:9px;background:#ffd54f;font-weight:800;cursor:pointer'; b.onclick = () => { if (wgGuess(inp.value)) evRender(); }; row.append(inp, b); B.appendChild(row); }
     const rs = WGS.res[now - 1]; if (rs) sec('👥 지난 라운드 형제 오차', Object.entries(rs).map(([n, e]) => `${n}: ${e}%`).join('\n'), []);
   }
 };
@@ -8065,6 +8066,160 @@ if(window.visualViewport){document.getElementById('chat-input').addEventListener
     },true);
   }catch(e){}
 })();
+/* v39 : ⚖️ 무게 맞히기 쇼 · 🐋 실전 낚시 협동 보스 */
+// ============ ⚖️ 무게 맞히기 (쇼 형식) ============
+const WG_NPC = ['👴 베테랑 한서', '👩 미나', '🐻 곰돌 선장'];
+function wgPool() { const a = []; S.forEach(s => { if (!s || !Array.isArray(s.fish)) return; s.fish.forEach(f => { if (Array.isArray(f) && typeof f[0] === 'string' && f[2] > f[1] && !f.special && f[5]) a.push(f); }); }); return a; }
+wgFish = function (slot) {
+  const P = wgPool(), q = mulb(slot * 7919 + 13), f = P.length ? P[Math.floor(q() * P.length)] : ['전갱이', 20, 35, 4, 1, '#8fb4c4', 0.26];
+  const cm = Math.round(f[1] + q() * (f[2] - f[1])), asp = f[6] || 0.25, npc = WG_NPC[Math.floor(q() * WG_NPC.length)];
+  return { name: f[0], color: f[5] || '#8fb4c4', cm, asp, npc, kg: grKg(cm, asp), body: asp < 0.2 ? '길쭉한 몸' : asp < 0.3 ? '날렵한 몸' : asp < 0.4 ? '보통 몸' : '통통한 몸' };
+};
+function wgInstant(v) {
+  const w = state.gr.wg, now = Math.floor(Date.now() / 60000); v = Number(v); if (!(v > 0) || v > 99999) return null; if (w.fin === now) return null;
+  try { wgSettle(); } catch (e) { }
+  const f = wgFish(now); if (wgDay() !== w.day) { w.day = wgDay(); w.n = 0; }
+  const guess = Math.round(v * 100) / 100, err = Math.abs(guess - f.kg) / f.kg; let g = err <= 0.05 ? 800 : err <= 0.12 ? 300 : err <= 0.25 ? 100 : 0, capped = false;
+  if (g && w.n >= 5) { g = 0; capped = true; } if (g) { w.n++; state.gold += g; }
+  w.fin = now; w.slot = now; w.guess = null;
+  w.last = `정답 ${f.kg.toFixed(2)}kg · 내 답 ${guess}kg · 오차 ${(err * 100).toFixed(0)}%${g ? ` → +${g}G` : (capped ? ' (오늘 보상 한도)' : '')}`;
+  try { sendSpecial(`§D|gs|${now}|${encodeURIComponent(state.nickname || '낚시꾼')}|${(err * 100).toFixed(0)}`); } catch (e) { }
+  try { updateTopHUD(); } catch (e) { } saveGame(); return { f, guess, err, g, capped };
+}
+function wgFishSvg(color, asp) {
+  const ry = Math.max(14, Math.min(50, asp * 120)), c = color || '#8fb4c4';
+  return `<svg viewBox="0 0 220 120" style="width:100%;height:100%;display:block;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))"><polygon points="170,60 214,${60 - ry * 0.9} 214,${60 + ry * 0.9}" fill="${c}"/><ellipse cx="95" cy="60" rx="80" ry="${ry}" fill="${c}"/><ellipse cx="95" cy="${60 + ry * 0.35}" rx="72" ry="${ry * 0.55}" fill="#ffffff" opacity=".28"/><polygon points="70,${60 - ry} 110,${60 - ry - 14} 125,${60 - ry * 0.8}" fill="${c}" opacity=".85"/><circle cx="38" cy="${60 - ry * 0.18}" r="7" fill="#fff"/><circle cx="36" cy="${60 - ry * 0.18}" r="3.4" fill="#111"/></svg>`;
+}
+let WGUI = null;
+function wgShow() {
+  const now = Math.floor(Date.now() / 60000), w = state.gr.wg;
+  if (!WGUI) {
+    const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:85;display:none;flex-direction:column;align-items:center;background:linear-gradient(#9fd8f5 0%,#4b9fd1 38%,#2c6d9c 39%,#143e5c 60%,#1b130d 61%);color:#fff;font-family:inherit;touch-action:manipulation;overflow:hidden';
+    o.innerHTML = '<style>@keyframes wgbob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}@keyframes wgfly{0%{transform:translate(0,-200px) scale(.5) rotate(-30deg);opacity:0}60%{transform:translate(0,10px) scale(1.05) rotate(6deg);opacity:1}100%{transform:translate(0,0) scale(1) rotate(0)}}@keyframes wgpop{0%{transform:scale(.3)}70%{transform:scale(1.2)}100%{transform:scale(1)}}</style>'
+      + '<div id="wg-title" style="margin-top:max(54px,env(safe-area-inset-top));font-size:18px;font-weight:900;text-shadow:0 2px 6px #000;text-align:center;padding:0 12px"></div>'
+      + '<div id="wg-stage" style="position:relative;flex:1;width:min(460px,100%);display:flex;flex-direction:column;align-items:center;justify-content:center"></div>'
+      + '<div id="wg-panel" style="width:min(460px,100%);padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:rgba(8,20,30,.88);border-radius:18px 18px 0 0;box-sizing:border-box;min-height:150px"></div>'
+      + '<button id="wg-x" style="position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;padding:8px 14px;border:0;border-radius:12px;background:#455a64;color:#fff;font-weight:800">닫기</button>';
+    document.body.appendChild(o); WGUI = { o, title: o.querySelector('#wg-title'), stage: o.querySelector('#wg-stage'), panel: o.querySelector('#wg-panel'), tm: [] };
+    o.querySelector('#wg-x').onclick = () => wgHide();
+  }
+  const U = WGUI; U.tm.forEach(clearTimeout); U.tm = []; U.o.style.display = 'flex';
+  if (w.fin === now) { wgResultView(wgFish(now), null, true); return; }
+  const f = wgFish(now), T = (fn, ms) => U.tm.push(setTimeout(fn, ms));
+  U.panel.innerHTML = '<div style="text-align:center;opacity:.85">잠시 후 물고기가 올라와요…</div>';
+  U.title.textContent = `${f.npc}이(가) 낚시를 하고 있어요`;
+  U.stage.innerHTML = `<div style="font-size:70px;animation:wgbob 1.2s infinite">🎣</div><div style="font-size:38px;margin-top:6px">${f.npc.split(' ')[0]}</div><div style="margin-top:10px;font-weight:800;opacity:.9">찌를 지켜보는 중…</div>`;
+  T(() => { U.stage.innerHTML = `<div style="font-size:84px;animation:wgpop .4s">❗</div><div style="font-weight:900;font-size:20px;margin-top:6px">입질이다!</div>`; U.title.textContent = `${f.npc}: 왔다!!`; }, 2300);
+  T(() => { U.title.textContent = '🪵 테이블에 물고기를 올려요'; U.stage.innerHTML = `<div style="width:min(240px,64vw);height:110px;animation:wgfly .9s ease-out forwards">${wgFishSvg(f.color, f.asp)}</div><div style="width:min(340px,86vw);height:26px;background:#7a5230;border-radius:6px;box-shadow:0 10px 0 #4a2f18;margin-top:6px"></div>`; }, 3700);
+  T(() => wgQuestion(f), 5000);
+}
+function wgQuestion(f) {
+  const U = WGUI, w = state.gr.wg, left = Math.max(0, 5 - (wgDay() === w.day ? (w.n || 0) : 0));
+  U.title.textContent = `🔍 ${f.name} · 길이 ${f.cm}cm · ${f.body}`;
+  U.stage.innerHTML = `<div id="wg-big" style="width:min(340px,80vw);height:min(170px,24vh);transition:transform .9s;transform:scale(.55)">${wgFishSvg(f.color, f.asp)}</div><div style="width:min(380px,88vw);margin-top:10px;position:relative;height:22px;border-top:3px solid #ffe082"><div style="position:absolute;left:0;top:-3px;height:14px;border-left:3px solid #ffe082"></div><div style="position:absolute;right:0;top:-3px;height:14px;border-left:3px solid #ffe082"></div><div style="text-align:center;font-weight:900;color:#ffe082;font-size:16px;margin-top:4px">${f.cm} cm</div></div>`;
+  setTimeout(() => { const e = document.getElementById('wg-big'); if (e) e.style.transform = 'scale(1)'; }, 60);
+  const lo = (f.kg * 0.5), hi = (f.kg * 1.8), fmt = x => x >= 10 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toFixed(2);
+  U.panel.innerHTML = `<div style="font-weight:900;font-size:16px;text-align:center">⚖️ 이 물고기의 몸무게를 맞혀보세요!</div>`
+    + `<div style="margin:6px 0;font-size:12.5px;text-align:center;line-height:1.5">힌트: 대략 <b style="color:#ffe082">${fmt(lo)} ~ ${fmt(hi)} kg</b> 사이<br>오차 <b>±5%</b> 800G · <b>±12%</b> 300G · <b>±25%</b> 100G <span style="opacity:.75">(오늘 보상 ${left}회 남음)</span></div>`
+    + `<div style="display:flex;gap:8px"><input id="wg-kg" type="number" inputmode="decimal" step="0.01" placeholder="예상 몸무게 (kg)" style="flex:1;min-width:0;padding:12px;border-radius:12px;border:0;font-size:18px;font-weight:800"><button id="wg-ok" style="padding:12px 18px;border:0;border-radius:12px;background:#ffd54f;font-weight:900;font-size:16px">제출</button></div>`;
+  const inp = U.panel.querySelector('#wg-kg'), go = () => { const r = wgInstant(inp.value); if (!r) { inp.style.outline = '3px solid #ef5350'; return; } wgResultView(r.f, r, false); };
+  U.panel.querySelector('#wg-ok').onclick = go; inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+}
+function wgResultView(f, r, already) {
+  const U = WGUI; U.tm.forEach(clearTimeout); U.tm = [];
+  const w = state.gr.wg, now = Math.floor(Date.now() / 60000), secLeft = 60 - Math.floor((Date.now() / 1000) % 60);
+  U.title.textContent = already ? '⚖️ 이번 물고기는 이미 맞혔어요' : (r.err <= 0.05 ? '🎯 대단해요! 거의 정확!' : r.err <= 0.12 ? '👏 아주 가까워요!' : r.err <= 0.25 ? '🙂 꽤 근접했어요' : '😅 아쉬워요');
+  U.stage.innerHTML = `<div style="width:min(300px,76vw);height:130px">${wgFishSvg(f.color, f.asp)}</div><div style="font-size:15px;opacity:.9;margin-top:8px">${f.name} · ${f.cm}cm</div><div style="font-size:42px;font-weight:900;margin-top:4px;color:#ffe082" id="wg-real">0.00 kg</div>`;
+  const real = U.stage.querySelector('#wg-real'), t0 = performance.now(); const anim = () => { const k = Math.min(1, (performance.now() - t0) / 1100); real.textContent = (f.kg * k).toFixed(2) + ' kg'; if (k < 1 && U.o.style.display !== 'none') requestAnimationFrame(anim); }; anim();
+  const rs = (WGS.res[now] || {}), brothers = Object.entries(rs).map(([n, e]) => `${n}: 오차 ${e}%`).join(' · ');
+  U.panel.innerHTML = already ? `<div style="text-align:center">${w.last || ''}</div>` : `<div style="font-weight:900;font-size:16px;text-align:center">내 답 ${r.guess}kg → 오차 ${(r.err * 100).toFixed(1)}%</div><div style="text-align:center;margin-top:4px;font-size:15px;color:${r.g ? '#ffe082' : '#cfd8dc'}">${r.g ? `+${r.g.toLocaleString()}G 획득!` : (r.capped ? '오늘 보상 한도(5회)를 다 썼어요' : '보상은 오차 25% 이내부터예요')}</div>`;
+  U.panel.innerHTML += `<div id="wg-bro" style="text-align:center;font-size:12.5px;opacity:.85;margin-top:6px">${brothers ? '👥 ' + brothers : '👥 형제들이 같은 물고기를 맞히면 여기에 보여요'}</div><div style="text-align:center;margin-top:8px;font-size:13px;opacity:.8">다음 물고기까지 <b id="wg-cd">${secLeft}</b>초</div>`;
+  const iv = setInterval(() => { if (U.o.style.display === 'none') { clearInterval(iv); return; } const e = document.getElementById('wg-cd'); if (e) e.textContent = 60 - Math.floor((Date.now() / 1000) % 60); const b = document.getElementById('wg-bro'), cur2 = WGS.res[now] || {}, t = Object.entries(cur2).map(([n, x]) => `${n}: 오차 ${x}%`).join(' · '); if (b && t) b.textContent = '👥 ' + t; if (Math.floor(Date.now() / 60000) !== now) { clearInterval(iv); wgShow(); } }, 700);
+  U.tm.push(iv);
+}
+function wgHide() { if (!WGUI) return; WGUI.tm.forEach(t => { clearTimeout(t); clearInterval(t); }); WGUI.tm = []; WGUI.o.style.display = 'none'; }
+
+// ============ 🐋 실전 낚시 협동 보스 ============
+let ZC = null, ZCUI = null; const ZC_T = 100;
+function zcNeed(n) { return n <= 2 ? n : 2; }
+function zcCan() { return scr === 'play' && S[spot] && S[spot].kind !== 'boat' && !inInterior && ph === 'idle'; }
+zrStart = function () { zcStart(); };
+function zcStart() {
+  if (ZC || ZR) return; if (!zcCan()) { say('🐋 낚시터(배 제외)에 서서, 낚싯대를 던지기 전에 시작해주세요'); return; }
+  const me = zrMe(), peers = Object.values(mp.peers || {}).filter(p => p.uid !== me && Date.now() - (p.updatedAt || 0) < 30000).map(p => p.uid), list = [me].concat(peers).slice(0, 3).sort(), seed = Math.floor(Math.random() * 1e6);
+  if (mp.roomId && list.length > 1) sendSpecial(`§J|cs|${me}|${list.join(',')}|${spot}|${seed}`); else zcBegin(Date.now() + '', [me], spot, seed);
+}
+function zcSolo() { if (ZC || ZR) return; if (!zcCan()) { say('🐋 낚시터(배 제외)에 서서 시작해주세요'); return; } zcBegin(Date.now() + '', [zrMe()], spot, 1); }
+function zcBegin(id, list, sp, seed) {
+  if (ZC) return; const me = zrMe(), part = list.includes(me);
+  ZC = { id, list, sp, seed, part, n: list.length, t0: Date.now(), go: Date.now() + 3500, engaged: false, prog: {}, landed: {}, out: {}, done: false, lastSend: 0, solo: list.length < 2 };
+  state.zr.tries++;
+  if (part) { try { closeModal(); } catch (e) { } try { if (EVP.open) { EVP.open = false; EVP.el.style.display = 'none'; } } catch (e) { } if (scr !== 'play' || spot !== sp) { try { enterSpot(sp); } catch (e) { } } say(`🐋 거대 보스 출현!! ${list.length}명이 함께 낚아요 — 3초 뒤 입질! 줄이 팽팽할 땐 손을 떼고, 틈이 보이면 감으세요 (성공 조건: ${zcNeed(list.length)}명 이상 끌어올리기)`); }
+  else say('🐋 형제들이 보스와 싸우는 중! 구경만 해요');
+  zcUI(true);
+}
+function zcEngage() {
+  ZC.engaged = true; const dm = 1.35 + 0.3 * ZC.n, cm = Math.round(300 + Math.random() * 120);
+  cur = { f: ['심해의 거대 보스', 300, 420, 6, 6, '#37474f', 0.3], cm, grade: 4, aff: false, boss: true, coop: true, dm };
+  ph = 'reel'; prog = 22; ten = 18; pull = false; tpull = 1; jerkPh = 0; jerkT = 2.6 + Math.random() * 2; bossPh = 0; bossT = 3; bossSurge = 0; held = false;
+  bobTargetPos.set(0, 0, 16); bobWorldPos.copy(bobTargetPos); bobberMesh.visible = true; fishingLineObj.visible = true; spawnSplash(0, 16, 20); try { syncPlayerState(true); } catch (e) { }
+}
+function zcStop() { if (cur && cur.coop && ph === 'reel') { ph = 'idle'; bobberMesh.visible = false; fishingLineObj.visible = false; try { fHud.style.display = 'none'; } catch (e) { } try { syncPlayerState(true); } catch (e) { } } held = false; }
+function zcOut(why) {
+  if (!ZC || !ZC.part) return; const me = zrMe(); if (ZC.out[me] || ZC.landed[me]) return; ZC.out[me] = true; say(why === 'line' ? '🐋 줄이 끊어졌어요! 형제들을 응원해요' : '🐋 보스를 놓쳤어요… 형제들을 응원해요'); if (ZC.n > 1) sendSpecial(`§J|co|${me}`);
+}
+function zcUI(on) {
+  if (!ZCUI && on) {
+    const b = document.createElement('div'); b.style.cssText = 'position:fixed;left:8px;right:124px;top:124px;z-index:16;background:rgba(10,24,36,.88);border:2px solid #ff8a65;border-radius:14px;padding:8px 10px;color:#fff;font-size:12.5px;font-weight:800;pointer-events:none;display:none';
+    b.innerHTML = '<div id="zc-t" style="display:flex;justify-content:space-between"><span>🐋 협동 보스전</span><span id="zc-time"></span></div><div style="height:9px;background:#33262a;border-radius:6px;overflow:hidden;margin:5px 0"><div id="zc-bar" style="height:100%;width:0;background:linear-gradient(90deg,#ff7043,#ffca28)"></div></div><div id="zc-m" style="line-height:1.5"></div>';
+    const x = document.createElement('button'); x.textContent = '포기'; x.style.cssText = 'position:fixed;left:8px;top:210px;z-index:16;padding:5px 12px;border:0;border-radius:10px;background:#455a64;color:#fff;font-weight:800;font-size:12px;display:none'; x.onclick = () => zcAbort();
+    document.body.appendChild(b); document.body.appendChild(x); ZCUI = { b, x, time: b.querySelector('#zc-time'), bar: b.querySelector('#zc-bar'), m: b.querySelector('#zc-m') };
+  }
+  if (ZCUI) { ZCUI.b.style.display = on ? 'block' : 'none'; ZCUI.x.style.display = on ? 'block' : 'none'; }
+}
+function zcAbort() { if (!ZC) return; zcStop(); if (ZC.part) zcOut('left'); if (!ZC.done) { ZC.done = true; ZC.doneAt = Date.now(); ZC.msg = '포기'; } zcClose(); }
+function zcClose() { ZC = null; zcUI(false); }
+function zcEnd(win) {
+  if (!ZC || ZC.done) return; ZC.done = true; ZC.doneAt = Date.now(); zcStop(); const n = ZC.n, landed = Object.keys(ZC.landed).length;
+  if (!ZC.part) { say(win ? '🐋 형제들이 보스를 끌어올렸다!' : '🐋 보스를 놓쳤다…'); ZC.msg = win ? '성공!' : '실패'; return; }
+  if (win && n >= 2) { const first = Date.now() - state.zr.last > 600000, g = (n >= 3 ? 4500 : 3000) * (first ? 1 : 0.4) | 0; state.gold += g; state.zr.wins++; state.zr.last = Date.now(); say(`🐋 협동 성공! (${landed}/${n}명) 전원 +${g.toLocaleString()}G${first ? '' : ' (연속 보상 40%)'}`); if (first) { try { ztRoll(true); } catch (e) { } } saveGame(); ZC.msg = '🎉 성공!'; }
+  else if (win) { say('🐋 연습 성공! 보상은 2명 이상일 때만 받아요'); ZC.msg = '연습 성공'; }
+  else { state.gold += 200; say(`🐋 보스가 도망갔다 (${landed}/${n}명). 참가 보상 +200G`); ZC.msg = '실패…'; saveGame(); }
+  try { updateTopHUD(); } catch (e) { }
+}
+function zcTick() {
+  if (!ZC) return; const now = Date.now(), me = zrMe(), U = ZCUI; if (!U) return;
+  const el = (now - ZC.go) / 1000;
+  if (!ZC.engaged && now >= ZC.go && ZC.part && !ZC.done) { if (scr !== 'play') { zcAbort(); return; } zcEngage(); }
+  if (ZC.engaged && ZC.part && !ZC.done && !ZC.out[me] && !ZC.landed[me]) {
+    if (scr !== 'play' || ph !== 'reel' || !cur || !cur.coop) zcOut('left');
+    else if (prog >= 99.5) { ZC.landed[me] = true; ZC.prog[me] = 100; zcStop(); say('🎣 내 줄은 성공! 형제들을 응원해요'); if (ZC.n > 1) sendSpecial(`§J|cl|${me}`); }
+    else { ZC.prog[me] = Math.max(0, Math.min(100, prog)); if (ZC.n > 1 && now - ZC.lastSend > 1000) { ZC.lastSend = now; sendSpecial(`§J|cp|${me}|${Math.round(ZC.prog[me])}`); } }
+  }
+  const landed = ZC.list.filter(u => ZC.landed[u]).length, outs = ZC.list.filter(u => ZC.out[u] && !ZC.landed[u]).length, need = zcNeed(ZC.n);
+  if (!ZC.done) {
+    if (landed >= need) zcEnd(true);
+    else if (ZC.list.length - outs < need) zcEnd(false);
+    else if (el > ZC_T) zcEnd(false);
+  }
+  if (ZC.done && now - ZC.doneAt > 6000) { zcClose(); return; }
+  const tot = ZC.list.reduce((s, u) => s + (ZC.landed[u] ? 100 : (ZC.prog[u] || 0)), 0) / (ZC.list.length * 100);
+  U.bar.style.width = Math.min(100, tot * 100) + '%';
+  U.time.textContent = ZC.done ? (ZC.msg || '') : el < 0 ? `준비 ${Math.ceil(-el)}` : `${Math.max(0, Math.ceil(ZC_T - el))}초`;
+  U.m.textContent = ZC.list.map((u, i) => { const mine = u === me, nm = mine ? '나' : (mp.peers[u] && mp.peers[u].nickname) || `형제${i + 1}`; return `${nm} ${ZC.landed[u] ? '✅ 성공' : ZC.out[u] ? '❌ 탈락' : Math.round(ZC.prog[u] || 0) + '%'}`; }).join(' · ') + `  (필요 ${need}명)`;
+}
+{ const _ft39 = feelTick; feelTick = function (dt) { _ft39(dt); try { zcTick(); } catch (e) { console.warn(e); } }; }
+{ const _hs39 = handleSpecial;
+  handleSpecial = function (c) {
+    const tx = String(c.text || ''); if (!/^§J\|(cs|cp|cl|co)\|/.test(tx)) return _hs39(c);
+    if (seenSp.has(c.id)) return; seenSp.add(c.id); const p = tx.split('|'), age = Date.now() - (c.ts || 0);
+    try {
+      if (p[1] === 'cs') { if (age < 10000 && !ZC && !ZR) zcBegin(c.id, p[3].split(',').filter(Boolean), Number(p[4]), Number(p[5]) || 1); }
+      else if (ZC) { if (p[1] === 'cp') { if (!ZC.landed[p[2]]) ZC.prog[p[2]] = Number(p[3]) || 0; } else if (p[1] === 'cl') { ZC.landed[p[2]] = true; ZC.prog[p[2]] = 100; } else if (p[1] === 'co') { if (!ZC.landed[p[2]]) ZC.out[p[2]] = true; } }
+    } catch (e) { }
+  };
+}
+
 // ==========================================
 // 16. 초기 실행
 // ==========================================
