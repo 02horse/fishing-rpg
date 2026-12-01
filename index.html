@@ -387,6 +387,10 @@ button,.ctrl-btn,.icon-btn{touch-action:manipulation;-webkit-user-select:none;us
 @media (orientation:landscape) and (max-height:520px){
   .modal-overlay.npcdlg .modal-box{max-height:72vh!important;width:min(100vw,640px)!important;border-radius:16px 16px 0 0!important}
 }
+
+@media (max-width:900px),(pointer:coarse){
+  #toast-box{top:calc(var(--dockTop,100px) + 42px)!important;white-space:normal!important;text-align:center;line-height:1.35;max-width:min(92vw,420px)!important;font-size:13px!important;padding:7px 14px!important;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+}
 </style>
 </head>
 <body>
@@ -1189,7 +1193,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 2.5 : 
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.14;
 container.appendChild(renderer.domElement);
 
 // 조명
@@ -6597,7 +6601,7 @@ renderModal = function () {
   const mk = (label, items, cur, fn, sw) => { const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap'; const s = document.createElement('span'); s.textContent = label; d.appendChild(s);
     items.forEach(v => { const b = document.createElement('button'); if (sw) { b.style.cssText = `width:24px;height:24px;padding:0;border-radius:50%;cursor:pointer;background:${v};border:${cur === v ? '3px solid #fff' : '1px solid rgba(255,255,255,.3)'}`; } else { b.textContent = v; b.className = 'action-sm secondary'; b.style.cssText = 'padding:4px 8px;font-size:12px;' + (cur === v ? 'outline:2px solid #fff' : ''); } b.onclick = () => { fn(v); }; d.appendChild(b); }); return d; };
   const set = o => { state.look = Object.assign(animeLook(state.look), o); rebuildMyRig(); saveGame(); renderModal(); };
-  const ST = [['block', '기본 블록'], ['dwarf', '드워프 장로'], ['jackal', '자칼 전사'], ['ice', '얼음 여왕']];
+  const ST = [['block', '기본 낚시꾼'], ['dwarf', '드워프 장로'], ['jackal', '자칼 전사'], ['ice', '얼음 여왕']];
   row.appendChild(mk('캐릭터 스타일:', ST.map(x => x[1]), (ST.find(x => x[0] === lk.st) || ST[0])[1], v => set({ st: ST.find(x => x[1] === v)[0] }), false));
   const ib = document.createElement('div'); ib.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:2px';
   const bt = (t, f) => { const b = document.createElement('button'); b.className = 'action-sm secondary'; b.style.cssText = 'padding:5px 9px;font-size:12px'; b.textContent = t; b.onclick = f; ib.appendChild(b); };
@@ -8506,6 +8510,7 @@ const _cA = new THREE.Color(), _cB = new THREE.Color();
   updateEnvironment = function (dt) {
     _ue42(dt);
     try {
+      { const dl = ENV.dayl; hemiLight.color.lerp(_cA.set(0xfff0dc), 0.32 * dl); hemiLight.groundColor.set(0x6b6450).lerp(_cB.set(0x2a2a3a), 1 - dl); hemiLight.intensity *= 1.08; }
       if (inInterior) return; const h = ENV.clock, dawn = Math.max(0, 1 - Math.abs(h - 6) / 1.6), dusk = Math.max(0, 1 - Math.abs(h - 18.1) / 1.5);
       if (dawn > 0 && scene.fog) { scene.fog.density += dawn * 0.011; scene.fog.color.lerp(_cA.set(0xeaf0f4), dawn * 0.55); if (scene.background && scene.background.isColor) scene.background.lerp(_cA.set(0xdfe9f0), dawn * 0.35); }
       if (dusk > 0 && scene.fog) { scene.fog.color.lerp(_cA.set(0xff9a70), dusk * 0.5); if (scene.background && scene.background.isColor) scene.background.lerp(_cB.set(0xff8a65), dusk * 0.4); hemiLight.color.lerp(_cA.set(0xffc9a0), dusk * 0.4); if (scr === 'play' && spotWaterMesh) spotWaterMesh.material.color.lerp(_cB.set(0xe0805a), dusk * 0.28); }
@@ -8678,7 +8683,7 @@ document.addEventListener('visibilitychange', () => { try { if (!BG.ready) retur
 // ---- 🎬 3D 빛기둥 · 화면 연출 ----
 const FXL = [];
 function pillar3d(color, dur, h, r) {
-  try { dur = dur || 1.8; h = h || 9; r = r || 1.1; const g = new THREE.Group();
+  try { dur = dur || 1.8; h = h || 9; r = (r || 1.1) * 0.65; const g = new THREE.Group();
     const mk = (geo, op) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
     const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.7, h, 24, 1, true), mk(0, 0)); cyl.position.y = h / 2;
     const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.8, r, 32), mk(0, 0.9)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06;
@@ -8687,7 +8692,7 @@ function pillar3d(color, dur, h, r) {
 function fxTick(dt) {
   for (let i = FXL.length - 1; i >= 0; i--) { const f = FXL[i]; f.t += dt; const k = f.t / f.dur;
     if (k >= 1) { scene.remove(f.g); try { f.cyl.geometry.dispose(); f.ring.geometry.dispose(); f.cyl.material.dispose(); f.ring.material.dispose(); } catch (e) { } FXL.splice(i, 1); continue; }
-    f.g.position.set(playerPos.x, playerPos.y, playerPos.z); f.cyl.material.opacity = Math.sin(k * Math.PI) * 0.55; f.cyl.scale.set(1 + k * 0.35, 1, 1 + k * 0.35); f.ring.scale.setScalar(1 + k * 3.8); f.ring.material.opacity = (1 - k) * 0.9; }
+    f.g.position.set(playerPos.x, playerPos.y, playerPos.z); f.cyl.material.opacity = Math.sin(k * Math.PI) * 0.26; f.cyl.scale.set(1 + k * 0.35, 1, 1 + k * 0.35); f.ring.scale.setScalar(1 + k * 3.8); f.ring.material.opacity = (1 - k) * 0.9; }
 }
 function sparkBurst(n, cols, cx, cy, spread, dur) {
   const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:61;pointer-events:none;overflow:hidden'; document.body.appendChild(o);
@@ -8824,6 +8829,7 @@ function helpPanel() {
   }${sec('👥 형제와 함께', '방/랭킹 → <b>새 방 만들기</b> → <b>📤 초대 링크 공유</b>를 카톡으로 보내요. 링크를 누르면 자동으로 방에 입장!<br>잡은 물고기는 결과 창의 <b>📸 방에 자랑하기</b>로 채팅에 카드를 올리고, 형제는 👍😮🎣 반응을 눌러요.')
   }${sec('💬 채팅 · 모션', '채팅창에 <b>/춤 /ㅎㅇ /만세 /박수</b> 같은 명령을 입력하거나 🎭 버튼에서 고르세요. 새 모션: /생각 /으쓱 /근육 /기지개 /하품 /불끈 /아이고 /점검 /끄덕')
   }${sec('⭐ 입질 등급', '잔챙이 ★1 → 일반 → 힘찬 → 대물 → 전설 → 신화 → <b>대양의 입질 ★7</b>. 별이 많을수록 힘이 세고 값이 비싸요.')
+  }${sec('🧍 나만의 3D 모델', '무료 프로그램 <b>VRoid Studio</b>로 캐릭터를 만들어 <b>VRM</b>으로 내보내세요 (또는 Mixamo·무료 캐릭터 팩의 GLB).<br>👥 방/랭킹 → 닉네임 아래 <b>🧍 3D 모델(GLB/VRM) 불러오기</b> → 파일 선택. 뼈대를 자동으로 찾아 걷기·낚시·앉기·모션을 따라 움직여요. (지금은 내 화면에서만 보여요)')
   }${sec('💾 저장 · 팁', '기록은 <b>이 기기 브라우저</b>에 저장돼요. 설정에서 <b>백업</b>해 두세요. 비 오는 날·새벽·노을엔 대물이 잘 나와요. 🎵 음악·🔊 효과음·📳 진동은 ⚙️ 설정에서 바꿔요.')}
   <button id="hp-ok" style="width:100%;padding:12px;margin-top:6px;border:0;border-radius:12px;background:#ffd54f;font-weight:900;font-size:15px">알겠어요!</button></div>`;
   o.querySelector('#hp-x').onclick = o.querySelector('#hp-ok').onclick = () => { try { localStorage.setItem('fishHelpSeen', '1'); } catch (e) { } o.remove(); };
@@ -8863,7 +8869,7 @@ function buildRealRig(colorHex, rodLv, hi) {
   add(ti, new THREE.CylinderGeometry(0.058, 0.068, 0.13, 10), skinM, 0, 0.36, 0);
   add(ti, new THREE.ConeGeometry(0.09, 0.07, 4), M(0xf5f5f5, 0.6), 0, 0.29, 0.1).visible = false;
   // 머리 (기존 크기 좌표계로 만들고 0.58배 축소 → NPC 머리카락·수염 추가물과 호환)
-  const headGroup = new THREE.Group(); headGroup.position.y = 1.76; headGroup.scale.setScalar(0.64); root.add(headGroup);
+  const headGroup = new THREE.Group(); headGroup.position.y = 1.78; headGroup.scale.setScalar(0.69); root.add(headGroup);
   const head = add(headGroup, new THREE.SphereGeometry(0.29, 20, 16), skinM, 0, 0, 0, 0.95, 1.1, 1);
   const eyeL = add(headGroup, new THREE.SphereGeometry(0.042, 10, 8), darkM, -0.1, 0.02, 0.255, 1, 1.25, 0.6), eyeR = add(headGroup, new THREE.SphereGeometry(0.042, 10, 8), darkM, 0.1, 0.02, 0.255, 1, 1.25, 0.6);
   const cap = add(headGroup, new THREE.CylinderGeometry(0.255, 0.3, 0.17, 20), M(0x1e6fd9, 0.6), 0, 0.3, 0);
@@ -8982,7 +8988,7 @@ function realJackal(colorHex, rodLv) {
   r.jackal = true; r.clothM = clothM; return r;
 }
 function realIce(colorHex, rodLv) {
-  const r = buildRealRig(colorHex, rodLv, 0), P = rvParts(r), M = (c, ro) => mat(c, ro == null ? 0.5 : ro), B = (c, op) => { const m = new THREE.MeshBasicMaterial({ color: c }); if (op) { m.transparent = true; m.opacity = op; } return m; }, TR = (c, op) => { const m = mat(c, 0.35); m.transparent = true; m.opacity = op; return m; };
+  const r = buildRealRig(colorHex, rodLv, 0), P = rvParts(r), M = (c, ro) => mat(c, ro == null ? 0.5 : ro), B = (c, op) => { const m = new THREE.MeshBasicMaterial({ color: c }); if (op) { m.transparent = true; m.opacity = op; } return m; }, TR = (c, op) => { const m = mat(c, 0.25); m.transparent = op < 0.9; m.opacity = Math.min(1, op + 0.08); try { m.emissive = new THREE.Color(0x1a3a5a); } catch (e) { } return m; };
   const SK = noC48(M(0xf3eaf0)), PALE = noC48(M(0xbcdcf6, 0.4)), HAIR = M(0xdde9f6, 0.7), ICE = B(0x9fd4ff, 0.92), WHI = B(0xffffff, 0.85), H = r.headGroup, T = r.ti;
   r.root.scale.set(0.95, 1.02, 0.95);
   r.torso.material = PALE; P.chest.material = PALE; P.shL.material = P.shR.material = PALE; P.neck.material = SK; P.collar.visible = false; P.hips.material = PALE; P.belt.material = M(0x5aa6e0, 0.4); P.buckle.material = ICE;
@@ -9068,6 +9074,62 @@ function applyNpcLook(rig, L, d) {
   if (L.vest) { const vm = mat(0x6b7d3a, 0.85); [-1, 1].forEach(s => A(T, new THREE.BoxGeometry(0.16, 0.37, 0.035), vm, s * 0.108, 0.08, 0.142, 1, 1, 1, 0, -s * 0.22)); A(T, new THREE.BoxGeometry(0.42, 0.37, 0.03), vm, 0, 0.08, -0.142); }
 }
 
+// ============ 🧍 v51 : 3D 모델(GLB/VRM) 뼈대 자동 연결 — 걷기·낚시·앉기 따라 움직이기 ============
+const RTG = { map: null, rest: null };
+function rtFindBones(root) {
+  const bones = []; root.traverse(o => { if (o.isBone || (o.type === 'Bone')) bones.push(o); });
+  const side = n => /left|(^|[_.\s:])l([_.\s]|$)|_l$|\.l$/.test(n) ? 'L' : /right|(^|[_.\s:])r([_.\s]|$)|_r$|\.r$/.test(n) ? 'R' : null;
+  const kind = n => /hand|wrist|finger|thumb|index|middle|ring|pinky|toe/.test(n) ? (/hand|wrist/.test(n) && !/finger|thumb|index|middle|ring|pinky/.test(n) ? 'hand' : null)
+    : /fore.?arm|lower.?arm|elbow/.test(n) ? 'lowerArm' : /shoulder|clavicle/.test(n) ? null : /upper.?arm|arm/.test(n) ? 'upperArm'
+    : /foot|ankle/.test(n) ? 'foot' : /up.?leg|upper.?leg|thigh/.test(n) ? 'upperLeg' : /lower.?leg|calf|shin|knee|leg/.test(n) ? 'lowerLeg' : null;
+  const M = {}; bones.forEach(b => { const n = String(b.name || '').toLowerCase().replace(/mixamorig\d*:?/, '').replace(/j_bip_/, ''); const s = side(n), k = kind(n); if (!s || !k) return; const key = k + s; if (!M[key]) M[key] = b; });
+  const ok = M.upperArmL && M.upperArmR && M.upperLegL && M.upperLegR; return ok ? M : null;
+}
+function rtChild(b, want) { if (want) return want; return b.children.find(c => c.isBone || c.type === 'Bone') || null; }
+const _rv = { a: null, b: null, c: null, d: null, q: null, q2: null };
+function rtAlign(bone, child, tgt) {
+  if (!bone || !child) return; const A = _rv.a || (_rv.a = new THREE.Vector3()), B = _rv.b || (_rv.b = new THREE.Vector3()), q = _rv.q || (_rv.q = new THREE.Quaternion()), wq = _rv.q2 || (_rv.q2 = new THREE.Quaternion()), pq = _rv.pq || (_rv.pq = new THREE.Quaternion());
+  bone.updateMatrixWorld(true); bone.getWorldPosition(A); child.getWorldPosition(B); const cur = B.sub(A); if (cur.lengthSq() < 1e-10) return; cur.normalize();
+  q.setFromUnitVectors(cur, tgt); bone.getWorldQuaternion(wq); wq.premultiply(q); if (bone.parent) { bone.parent.getWorldQuaternion(pq); pq.invert(); wq.premultiply(pq); } bone.quaternion.copy(wq); bone.updateMatrixWorld(true);
+}
+function rtDir(obj, out) { obj.updateMatrixWorld(true); const e = obj.matrixWorld.elements; out.set(-e[4], -e[5], -e[6]).normalize(); return out; }
+const _td = [];
+function rtTick() {
+  if (!RTG.map || !V19.model || !myRig._custom) return; const M = RTG.map, r = myRig;
+  for (const [b, q] of RTG.rest) b.quaternion.copy(q);
+  for (let i = 0; i < 4; i++) _td[i] = _td[i] || new THREE.Vector3();
+  r.root.updateMatrixWorld(true);
+  const aR = r.armRGroup.children[0];
+  if (RTG.sw == null) { const p = M.upperArmL.getWorldPosition(new THREE.Vector3()); r.root.worldToLocal(p); RTG.sw = p.x > 0; }
+  const negX = { arm: r.armL, hp: r.legL.hp, kp: r.legL.kp }, posX = { arm: aR, hp: r.legR.hp, kp: r.legR.kp }, forL = RTG.sw ? posX : negX, forR = RTG.sw ? negX : posX;
+  rtAlign(M.upperArmL, rtChild(M.upperArmL, M.lowerArmL), rtDir(forL.arm, _td[0])); rtAlign(M.lowerArmL, rtChild(M.lowerArmL, M.handL), _td[0]);
+  rtAlign(M.upperArmR, rtChild(M.upperArmR, M.lowerArmR), rtDir(forR.arm, _td[1])); rtAlign(M.lowerArmR, rtChild(M.lowerArmR, M.handR), _td[1]);
+  if (forL.hp) { rtAlign(M.upperLegL, rtChild(M.upperLegL, M.lowerLegL), rtDir(forL.hp, _td[2])); rtAlign(M.lowerLegL, rtChild(M.lowerLegL, M.footL), rtDir(forL.kp, _td[3]));
+    rtAlign(M.upperLegR, rtChild(M.upperLegR, M.lowerLegR), rtDir(forR.hp, _td[2])); rtAlign(M.lowerLegR, rtChild(M.lowerLegR, M.footR), rtDir(forR.kp, _td[3])); }
+}
+function setupModel(sc, anims) {
+  const box = new THREE.Box3().setFromObject(sc), h = Math.max(0.01, box.max.y - box.min.y), k = 1.9 / h;
+  const inner = new THREE.Group(); inner.add(sc); sc.scale.setScalar(k); sc.position.set(-(box.max.x + box.min.x) / 2 * k, -box.min.y * k, -(box.max.z + box.min.z) / 2 * k);
+  sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  const outer = new THREE.Group(); outer.add(inner); outer.rotation.y = V19.flip ? Math.PI : 0; V19.model = outer; V19.inner = inner; V19.baseY = 0;
+  RTG.sw = null; RTG.map = rtFindBones(sc); RTG.rest = RTG.map ? Object.values(RTG.map).map(b => [b, b.quaternion.clone()]) : null;
+  V19.mixer = null; if (!RTG.map && anims && anims.length) { V19.mixer = new THREE.AnimationMixer(sc); const cl = anims.find(a => /idle|stand|wait/i.test(a.name)) || anims[0]; V19.mixer.clipAction(cl).play(); }
+  rebuildMyRig(); return !!RTG.map;
+}
+importModel = async function (file) {
+  if (!file) return; if (file.size > 30 * 1024 * 1024) { say('🧍 파일이 너무 커요 (30MB 이하만 가능).'); return; }
+  try {
+    say('🧍 3D 모델을 불러오는 중…');
+    const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+    const buf = await file.arrayBuffer(); const gltf = await new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
+    const rigged = setupModel(gltf.scene, gltf.animations);
+    say(rigged ? '🧍 3D 모델 적용! 뼈대를 찾아서 걷기·낚시·앉기 동작을 따라 움직여요 (내 화면에서만 보여요)' : '🧍 3D 모델 적용! (뼈대를 못 찾아서 동작 없이 서 있어요 · 내 화면에서만 보여요)'); if (isModalOpen()) renderModal();
+  } catch (e) { console.warn('model', e); say('🧍 3D 모델을 불러오지 못했어요. (GLB/VRM 파일만 가능해요)'); }
+};
+{ const _cm51 = clearModel; clearModel = function () { RTG.map = null; RTG.rest = null; return _cm51.apply(this, arguments); }; }
+{ const _ft51 = feelTick; feelTick = function (dt) { _ft51(dt); try { rtTick(); } catch (e) { } }; }
+
+{ const _st52 = snowTick; snowTick = function () { _st52.apply(this, arguments); try { if (SNOW) { const hot = scr === 'play' && S[spot] && /화산|열대/.test(S[spot].name || ''); SNOW.style.display = (inInterior || hot) ? 'none' : ''; } } catch (e) { } }; }
 // ==========================================
 // 16. 초기 실행
 // ==========================================
