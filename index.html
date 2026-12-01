@@ -8236,7 +8236,7 @@ function sitSet(on) {
 }
 { const _acp = applyCharacterPose;
   applyCharacterPose = function (rig, isSeated, isWalking, phase, emo) {
-    if (rig === myRig && spotSit && scr === 'play' && !isSeated) {
+    if (rig === myRig && spotSit && scr === 'play' && !isSeated && phase !== 'result') {
       _acp(rig, true, false, phase, emo); rig._sh = 0.55; rig.rodGroup.visible = true;
       if (phase === 'charge') rig.armRGroup.rotation.x = -0.8 - power * 0.6; else if (phase === 'reel') rig.armRGroup.rotation.x = -0.35 + Math.sin(elapsed * 18) * 0.12; else rig.armRGroup.rotation.x = -0.45;
       return;
