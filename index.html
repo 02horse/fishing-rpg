@@ -695,7 +695,8 @@ function handleLocalBusMessage(msg) {
     mp.chatLogs.push(c);
     if (mp.chatLogs.length > 25) mp.chatLogs.shift();
     if (mp.peers[c.uid]) {
-      mp.peers[c.uid].localBubble = c.text;
+      mp.peers[c.uid].localBubble = cardBubble(c.text);
+      try { if (c.text !== cardBubble(c.text) && c.uid !== (currentUser && currentUser.uid)) say('📸 ' + (c.nick || '친구') + ': ' + cardBubble(c.text) + ' (채팅 탭에서 카드 보기)'); } catch (e) { }
       mp.peers[c.uid].localBubbleUntil = now + 4500;
     }
     if (isModalOpen() && currentModal === 'multi' && currentSubTab === 1) renderModal();
@@ -2111,7 +2112,7 @@ function renderModal() {
           const row = document.createElement('div');
           row.className = 'rpg-card';
           const timeStr = new Date(c.ts || Date.now()).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-          row.innerHTML = `<div style="font-size:13px"><strong style="color:var(--accent)">${c.nick}</strong>: <span>${c.text}</span></div><span style="font-size:11px;color:var(--muted)">${timeStr}</span>`;
+          row.innerHTML = chatCardHtml(c) || `<div style="font-size:13px"><strong style="color:var(--accent)">${c.nick}</strong>: <span>${c.text}</span></div><span style="font-size:11px;color:var(--muted)">${timeStr}</span>`;
           mBodyEl.appendChild(row);
         });
       }
@@ -8378,6 +8379,25 @@ function bobberBoost() {
     try { const b = bobberMesh; if (b && b.visible && b.userData.ring) { const bite = ph === 'bite', t = elapsed, r = b.userData.ring; const p = (t * (bite ? 5 : 1.4)) % 1; r.scale.setScalar(1 + p * (bite ? 1.6 : 0.8)); r.material.opacity = (1 - p) * (bite ? 1 : 0.8); r.material.color.setHex(bite ? 0xff5252 : 0xffffff); b.userData.tip2.material.opacity = bite ? 0.35 + Math.abs(Math.sin(t * 14)) * 0.6 : 0.3 + Math.sin(t * 3) * 0.1; } } catch (e) { }
   };
 }
+// ============ 🃏 물고기 자랑 카드 ============
+function cardParse(t) { if (typeof t !== 'string' || t.slice(0, 2) !== '🃏' || t[2] !== '|') return null; const p = t.split('|'); if (p.length < 8) return null; try { return { name: decodeURIComponent(p[1]), cm: Number(p[2]) || 0, star: p[3], gic: p[4], gn: decodeURIComponent(p[5]), col: /^#[0-9a-f]{6}$/i.test(p[6]) ? p[6] : '#81c784', price: Number(p[7]) || 0, nw: p[8] === '1' }; } catch (e) { return null; } }
+function cardBubble(t) { const c = cardParse(t); return c ? `📸 ${c.name} ${c.cm}cm 자랑!` : t; }
+function esc41(x) { return String(x).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+function chatCardHtml(c) { const k = cardParse(c.text); if (!k) return null; const tm = new Date(c.ts || Date.now()).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  return `<div style="font-size:12px;margin-bottom:4px"><strong style="color:var(--accent)">${esc41(c.nick)}</strong> 님의 자랑 <span style="font-size:11px;color:var(--muted)">${tm}</span></div><div style="border-radius:14px;padding:10px 12px;background:linear-gradient(135deg,${k.col}55,#0b1e2b);border:2px solid ${k.col};display:flex;align-items:center;gap:10px"><div style="font-size:34px">${k.nw ? '🎉' : '🐟'}</div><div style="flex:1;min-width:0"><div style="font-weight:900;font-size:16px">${esc41(k.name)} <span style="color:${k.col}">${k.cm}cm</span></div><div style="font-size:12px;opacity:.9">${esc41(k.star)} · ${esc41(k.gic)}${esc41(k.gn)}${k.nw ? ' · 새 어종!' : ''}</div></div><div style="font-weight:900;color:#ffe082;font-size:13px">${k.price.toLocaleString()}G</div></div>`; }
+let lastShare41 = 0;
+function shareCatch() {
+  if (!res || !cur) return; if (!mp.roomId) { say('📸 방에 들어가 있어야 형제들에게 자랑할 수 있어요'); return; }
+  if (Date.now() - lastShare41 < 3000) { say('📸 잠시 후에 다시 자랑할 수 있어요'); return; } lastShare41 = Date.now();
+  const f = res.f, g = GRADES[cur.grade] || GRADES[GRADES.length - 1], star = f[3] <= 1.5 ? '★★★ 희귀' : f[3] <= 3 ? '★★ 보통' : '★ 일반';
+  const txt = ['🃏', encodeURIComponent(f[0]), res.cm, star, g.ic, encodeURIComponent(g.n), g.c, res.price || 0, res.isNew ? 1 : 0].join('|');
+  sendRoomChat(txt); try { const u = currentUser?.uid || 'local'; if (mp.peers[u]) { mp.peers[u].localBubble = cardBubble(txt); mp.peers[u].localBubbleUntil = Date.now() + 4500; } } catch (e) { }
+  say('📸 방 채팅에 자랑했어요!'); shareBtn.textContent = '✅ 자랑 완료'; setTimeout(() => { shareBtn.textContent = '📸 방에 자랑하기'; }, 1500);
+}
+const shareBtn = document.createElement('button'); shareBtn.id = 'share-btn'; shareBtn.textContent = '📸 방에 자랑하기';
+shareBtn.style.cssText = 'margin-top:10px;padding:10px 18px;border:0;border-radius:12px;background:#ffd54f;color:#222;font-weight:900;font-size:15px;touch-action:manipulation;pointer-events:auto';
+['click', 'pointerdown', 'touchstart'].forEach(ev => shareBtn.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'click') shareCatch(); }));
+{ const rp = document.getElementById('res-price'); if (rp && rp.parentNode) rp.parentNode.appendChild(shareBtn); }
 // ==========================================
 // 16. 초기 실행
 // ==========================================
