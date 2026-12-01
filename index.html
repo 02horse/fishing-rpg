@@ -3835,6 +3835,7 @@ function animate(ts) {
   if (!isModalOpen()) {
     let moveX = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + joyVec.x;
     let moveZ = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + joyVec.y;
+    if (globalThis.__sit && scr === 'play') { moveX = 0; moveZ = 0; }
 
     if (scr === 'town') {
       if (Math.hypot(moveX, moveZ) > 0.12) {
@@ -8226,7 +8227,7 @@ let spotSit = false, sitStool = null;
 function sitSet(on) {
   if (on && !(scr === 'play' && S[spot] && S[spot].kind !== 'boat' || scr === 'play' && S[spot] && S[spot].kind === 'boat')) { say('🪑 낚시터에서만 앉을 수 있어요'); return; }
   if (on && ph !== 'idle') { say('🪑 낚싯대를 던지기 전에 앉아주세요'); return; }
-  spotSit = !!on; say(spotSit ? '🪑 앉아서 낚시해요 — 한 번 더 누르면 일어나요' : '🧍 일어났어요');
+  spotSit = !!on; globalThis.__sit = spotSit; say(spotSit ? '🪑 앉아서 낚시해요 — 한 번 더 누르면 일어나요' : '🧍 일어났어요');
   if (spotSit) {
     if (!sitStool) { sitStool = new THREE.Group(); const top = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.1, 14), mat(0x8d6e63, 0.8)); top.position.y = 0.5; const lg = [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]; sitStool.add(top); lg.forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 6), mat(0x5d4037, 0.8)); l.position.set(x, 0.25, z); sitStool.add(l); }); sitStool.castShadow = true; scene.add(sitStool); }
     sitStool.visible = true;
@@ -8259,7 +8260,7 @@ const sitBtn = document.createElement('button'); sitBtn.id = 'sit-btn'; sitBtn.t
 sitBtn.style.cssText = 'position:fixed;left:12px;top:var(--dockTop,100px);margin-top:44px;z-index:12;background:rgba(11,30,43,.85);backdrop-filter:blur(8px);border:1px solid rgba(255,213,79,.5);border-radius:12px;padding:6px 10px;font-size:12px;font-weight:800;color:#ffe082;display:none;touch-action:manipulation';
 sitBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); sitSet(!spotSit); }); document.body.appendChild(sitBtn);
 window.addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 'c' && !e.repeat && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '') && scr === 'play') sitSet(!spotSit); });
-{ const _esr = enterSpotRaw; enterSpotRaw = function (i) { spotSit = false; if (sitStool) sitStool.visible = false; return _esr(i); }; }
+{ const _esr = enterSpotRaw; enterSpotRaw = function (i) { spotSit = false; globalThis.__sit = false; if (sitStool) sitStool.visible = false; return _esr(i); }; }
 
 // ============ 🌅 낚시터 풍경 (이름에 맞는 배경 · 살아있는 움직임) ============
 const SC = { life: [], jump: 0, extra: [] };
