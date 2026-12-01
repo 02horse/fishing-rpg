@@ -9876,6 +9876,177 @@ function bakRestore() { const b = bakInfo(); if (!b) { say('되돌릴 데이터�
 function bakBtn(body, mkB, msg) { const b = bakInfo(); if (!b) return; let arm = 0; body.appendChild(mkB(`↩️ 덮어쓰기 전 데이터로 되돌리기 (${accSum(b.st)} · ${fmtAt(b.at)})`, '#ffab91', () => { if (!arm) { arm = 1; msg('한 번 더 누르면 되돌려요 (지금 데이터는 반대로 보관돼요)', true); return; } bakRestore(); })); }
 { const _bp63 = backupPanel; backupPanel = function () { const r = _bp63.apply(this, arguments); try { const o = document.getElementById('bk-ov'), box = o && o.firstElementChild, b = bakInfo(); if (box && b) { const x = document.createElement('button'); let arm = 0; x.textContent = `↩️ 덮어쓰기 전 데이터로 되돌리기 (${accSum(b.st)})`; x.style.cssText = 'width:100%;padding:12px;margin-bottom:8px;border:0;border-radius:12px;background:#ffab91;font-weight:900;font-size:14px;color:#111;cursor:pointer'; x.onclick = () => { if (!arm) { arm = 1; x.textContent = '↩️ 한 번 더 누르면 되돌려요'; return; } bakRestore(); }; box.insertBefore(x, box.children[2] || null); } } catch (e) { } return r; }; }
 
+// ============ 🎮 v64 : 협동 모험 4종을 직접 체험식으로 (심해 탐사 · 물고기 왕국 레이드 · 해상 원정대 · 무인도 생존) ============
+const RGV = { lane: {}, fx: [], ev: -1, snap: null, shake: 0, sub: 1, subX: 0.5, parts: [], last: performance.now(), anc: [], hit: 0, resShown: false };
+const RGX = {
+  deep: { bg: ['#0a3a5c', '#020a14'], g: { V: 'needle', R: 'sweep' }, act: { P: '🧭 조종', V: '💨 밸브!', R: '📡 탐지!' },
+    how: { P: '바위·해파리가 없는 빈 길을 ◀ ● ▶ 로 골라요', V: '산소 바늘이 초록 칸에 들어오면 밸브!', R: '레이더 선이 물고기 점을 지날 때 탐지!' }, lbl: { V: '산소 밸브', R: '소나' } },
+  king: { bg: ['#123c5a', '#06121e'], g: { L: 'needle', N: 'bar' }, act: { L: '🧵 줄 풀기!', U: '🎣 미끼', N: '🥅 그물!' },
+    how: { L: '장력 바늘이 초록 칸일 때 줄을 풀어요', U: '보스가 노려보는 빛나는 칸에 미끼를 던져요', N: '보스가 수면 위로 떠오르면 그물!' }, lbl: { L: '줄 장력', N: '그물 타이밍' } },
+  exp: { bg: ['#2a8ac0', '#0d4a78'], g: { K: 'pan', F: 'bobber' }, act: { C: '⚓ 키', K: '🍳 뒤집기!', F: '🎣 챔질!' },
+    how: { C: '암초·파도가 없는 길로 키를 돌려요 (◀ ● ▶)', K: '고기가 황금색이 되면 뒤집어요', F: '찌가 쏙 들어가면 챔질!' }, lbl: { K: '요리', F: '낚시' } },
+  surv: { bg: ['#7fd0f0', '#2a8ac0'], g: { F: 'bobber', G: 'bar', B: 'bar' }, act: { F: '🎣 챔질!', G: '🪓 도끼질!', B: '🔨 망치질!' },
+    how: { F: '찌가 쏙 들어가면 챔질!', G: '도끼 표시가 초록 칸에 오면 도끼질', B: '망치가 못 위(초록 칸)에 오면 망치질' }, lbl: { F: '식량 낚시', G: '나무 베기', B: '뗏목 짓기' } }
+};
+const rgWin = (cfg, role, t) => { const w = cfg.win && cfg.win[role]; return w ? (t >= w[0] && t <= w[0] + w[1]) : false; };
+const rgWp = (cfg, role, t) => { const w = cfg.win[role]; return (t - w[0]) / w[1]; };
+{ const _rp64 = rgPress; rgPress = function (role, dir) { const c = RGE.cur; try { if (c && dir != null) { const m = RGM[c.mode], e = (Date.now() - c.t0) / 1000 - c.cd, r = Math.floor(e / m.len); if (!c.pressed[r + role]) RGV.lane[r + role] = dir; } } catch (x) { } const before = c && c.flash && c.flash.at; const res = _rp64.apply(this, arguments); try { if (c && c.flash && c.flash.at !== before) { RGV.fx.push({ txt: c.flash.ok ? '✅ 성공!' : '❌ 빗나감', col: c.flash.ok ? '#69f0ae' : '#ff8a80', x: 0.5, y: 0.45, t0: performance.now() }); try { sfx(c.flash.ok ? 'hook' : 'snap'); vib(c.flash.ok ? 30 : [40, 30, 40]); } catch (e2) { } } } catch (x) { } return res; }; }
+rgUI = function (on) {
+  if (!RGE.ui && on) {
+    const w = document.createElement('div'); w.id = 'rg64'; w.style.cssText = 'position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;background:#06121e;color:#fff;font-family:inherit;touch-action:manipulation;user-select:none;-webkit-user-select:none';
+    const head = document.createElement('div'); head.style.cssText = 'width:min(480px,100%);padding:max(10px,env(safe-area-inset-top)) 12px 4px;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:8px';
+    const ttl = document.createElement('div'); ttl.style.cssText = 'font-weight:900;font-size:16px'; const ex = document.createElement('button'); ex.textContent = '나가기'; ex.style.cssText = 'padding:6px 12px;border-radius:10px;border:0;background:#455a64;color:#fff;font-weight:800'; ex.onclick = rgClose; head.append(ttl, ex);
+    const hud = document.createElement('div'); hud.style.cssText = 'width:min(480px,100%);padding:0 12px;box-sizing:border-box;font-size:13.5px;font-weight:800;color:#ffe082';
+    const info = document.createElement('div'); info.style.cssText = 'width:min(480px,100%);padding:2px 12px 4px;box-sizing:border-box;font-size:12.5px;opacity:.9;min-height:18px';
+    const cv = document.createElement('canvas'); cv.style.cssText = 'display:block;border-radius:14px;touch-action:none';
+    const bar = document.createElement('div'); bar.style.cssText = 'width:min(456px,94%);height:6px;background:#ffffff22;border-radius:4px;overflow:hidden;margin:6px 0'; const bi = document.createElement('div'); bi.style.cssText = 'height:100%;background:#4fc3f7;width:0'; bar.appendChild(bi);
+    const btns = document.createElement('div'); btns.style.cssText = 'width:min(480px,100%);padding:0 10px calc(10px + env(safe-area-inset-bottom));box-sizing:border-box;display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+    const res = document.createElement('div'); res.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,86vw);background:#0b1e2b;border:2px solid #ffd54f;border-radius:16px;padding:16px;text-align:center;display:none;box-shadow:0 10px 30px #000a';
+    w.append(head, hud, info, cv, bar, btns, res); document.body.appendChild(w);
+    RGE.ui = { w, ttl, hud, info, cv, bi, btns, res, built: '' };
+    cv.addEventListener('pointerdown', ev => { ev.preventDefault(); rgCanvasTap(ev); });
+  }
+  if (RGE.ui) { RGE.ui.w.style.display = on ? 'flex' : 'none'; if (on) { RGV.fx = []; RGV.ev = -1; RGV.snap = null; RGV.lane = {}; RGV.resShown = false; RGV.anc = []; RGE.ui.res.style.display = 'none'; RGE.ui.built = ''; } }
+};
+function rgSize() { const U = RGE.ui, W = Math.min(456, window.innerWidth - 20), H = Math.max(260, Math.min(window.innerHeight * 0.5, 400)), d = Math.min(2, window.devicePixelRatio || 1); if (U.W !== W || U.H !== H) { U.W = W; U.H = H; U.cv.width = W * d; U.cv.height = H * d; U.cv.style.width = W + 'px'; U.cv.style.height = H + 'px'; U.d = d; } }
+function rgRoles(c) { return RGM[c.mode].roles; }
+function rgGaugeRoles(c) { return rgRoles(c).filter(r => r.b === 'T'); }
+function rgCanvasTap(ev) {
+  const c = RGE.cur; if (!c || c.done || !c.part) return; const U = RGE.ui, rc = U.cv.getBoundingClientRect(), x = (ev.clientX - rc.left) / rc.width, y = (ev.clientY - rc.top) / rc.height;
+  const gy = 0.64; if (y < gy) { const d = rgRoles(c).find(r => r.b === 'D' && c.mine.includes(r.id)); if (d) rgPress(d.id, x < 0.36 ? 0 : x < 0.64 ? 1 : 2); else { const g = rgGaugeRoles(c).filter(r => c.mine.includes(r.id)); if (g.length === 1) rgPress(g[0].id); } return; }
+  const gs = rgGaugeRoles(c); if (!gs.length) return; const i = Math.min(gs.length - 1, Math.floor(x * gs.length)); if (c.mine.includes(gs[i].id)) rgPress(gs[i].id);
+}
+rgBuildBtns = function (c) {
+  const U = RGE.ui, m = RGM[c.mode], X = RGX[c.mode], sig = c.mode + c.mine.join('') + (c.done ? 'd' : ''); if (U.built === sig) return; U.built = sig; U.btns.innerHTML = '';
+  if (!c.part || c.done) return;
+  [...m.roles.filter(r => r.b === 'D'), ...m.roles.filter(r => r.b !== 'D')].forEach(r => { const i = m.roles.indexOf(r); if (!c.mine.includes(r.id)) return;
+    const mk = (label, f, key, flex) => { const b = document.createElement('button'); b.textContent = label; b.dataset.k = key; b.style.cssText = `flex:${flex || '1 1 120px'};min-height:64px;border-radius:16px;border:3px solid #ffffff66;background:#1e3a52;color:#fff;font-size:16px;font-weight:900;touch-action:manipulation;transition:background .1s,transform .08s`; b.addEventListener('pointerdown', ev => { ev.preventDefault(); b.style.transform = 'scale(.95)'; setTimeout(() => b.style.transform = '', 120); f(); }); U.btns.appendChild(b); };
+    if (r.b === 'D') ['◀ 왼쪽', '● 가운데', '오른쪽 ▶'].forEach((l, d) => mk(l, () => rgPress(r.id, d), r.id + d, '1 1 28%'));
+    else mk(`${X.act[r.id]}  (${i + 1})`, () => rgPress(r.id), r.id); });
+};
+// ---- 그리기 도우미 ----
+function rgEmoji(g, ch, x, y, s) { g.font = `${s}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x, y); }
+function rgText(g, t, x, y, s, col, al) { g.font = `900 ${s}px -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.6)'; g.strokeText(t, x, y); g.fillStyle = col || '#fff'; g.fillText(t, x, y); }
+function rgRR(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function rgGauge(g, type, x, y, w, h, cfg, role, t, mine, gotIt, label, len) {
+  const on = rgWin(cfg, role, t), wv = cfg.win[role], p = (t - wv[0]) / wv[1];
+  g.save(); rgRR(g, x + 3, y + 3, w - 6, h - 6, 12); g.fillStyle = on ? 'rgba(46,125,50,.55)' : 'rgba(10,30,45,.82)'; g.fill(); g.lineWidth = mine ? 3 : 1.5; g.strokeStyle = gotIt ? '#69f0ae' : mine ? '#ffd54f' : '#ffffff44'; g.stroke(); g.restore();
+  rgText(g, `${label}${mine ? ' (나)' : ''}${gotIt ? ' ✅' : ''}`, x + w / 2, y + 14, 11.5, mine ? '#ffe082' : '#cfd8dc');
+  const cx = x + w / 2, cy = y + h * 0.62, R = Math.min(w * 0.36, h * 0.42);
+  if (type === 'needle') {
+    const a0 = Math.PI, a1 = 2 * Math.PI, z0 = a0 + Math.PI * 0.58, z1 = a0 + Math.PI * 0.78;
+    g.lineWidth = 9; g.strokeStyle = '#37474f'; g.beginPath(); g.arc(cx, cy, R, a0, a1); g.stroke();
+    g.strokeStyle = '#43a047'; g.beginPath(); g.arc(cx, cy, R, z0, z1); g.stroke();
+    let a = z0 + p * (z1 - z0); a = Math.max(a0 + 0.02, Math.min(a1 - 0.02, a));
+    g.lineWidth = 3.5; g.strokeStyle = on ? '#fff' : '#ff8a65'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R * 0.95, cy + Math.sin(a) * R * 0.95); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, 4, 0, 7); g.fill();
+  } else if (type === 'sweep') {
+    g.fillStyle = '#04261c'; g.beginPath(); g.arc(cx, cy - 4, R, 0, 7); g.fill(); g.strokeStyle = '#1de9b655'; g.lineWidth = 1; [0.33, 0.66, 1].forEach(k => { g.beginPath(); g.arc(cx, cy - 4, R * k, 0, 7); g.stroke(); });
+    const bth = -0.9 + (role.charCodeAt(0) % 3) * 0.6, ph = bth + p * 0.9 - 0.45, bx = cx + Math.cos(bth) * R * 0.62, by = cy - 4 + Math.sin(bth) * R * 0.62;
+    g.save(); g.beginPath(); g.moveTo(cx, cy - 4); g.arc(cx, cy - 4, R, ph - 0.5, ph); g.closePath(); g.fillStyle = 'rgba(29,233,182,.25)'; g.fill(); g.restore();
+    g.strokeStyle = '#1de9b6'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy - 4); g.lineTo(cx + Math.cos(ph) * R, cy - 4 + Math.sin(ph) * R); g.stroke();
+    const near = Math.abs(((ph - bth) + 9.42) % 6.283 - 3.14) < 0.5; g.fillStyle = on || near ? '#ffeb3b' : '#1de9b6aa'; g.beginPath(); g.arc(bx, by, on ? 6 : 4, 0, 7); g.fill(); if (on) rgEmoji(g, '🐟', bx, by - 12, 14);
+  } else if (type === 'bobber') {
+    const wy = cy; g.fillStyle = '#1565c0'; g.fillRect(x + 10, wy, w - 20, h - (wy - y) - 10); g.strokeStyle = '#90caf9'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 20; i++) { const xx = x + 10 + (w - 20) * i / 20; g.lineTo(xx, wy + Math.sin(i * 0.9 + t * 4) * 2); } g.stroke();
+    const dip = on ? 10 + Math.sin(t * 30) * 2 : (p > -0.35 && p < 0 ? Math.sin(t * 25) * 2.5 : Math.sin(t * 3) * 1.5);
+    g.strokeStyle = '#ffffffaa'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx + 26, y + 24); g.lineTo(cx, wy - 10 + dip); g.stroke();
+    g.fillStyle = '#e53935'; g.beginPath(); g.arc(cx, wy - 4 + dip, 6, Math.PI, 0); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, wy - 4 + dip, 6, 0, Math.PI); g.fill(); g.fillStyle = '#ffeb3b'; g.fillRect(cx - 1, wy - 18 + dip, 2, 10);
+    if (on) { rgText(g, '쏙!', cx + 22, wy - 18, 13, '#ffeb3b'); g.strokeStyle = '#fff'; g.beginPath(); g.arc(cx, wy, 10 + (t * 30 % 8), 0, 7); g.stroke(); }
+  } else if (type === 'pan') {
+    const k = Math.max(0, Math.min(1, (p + 1.2) / 3.4)); g.fillStyle = '#263238'; g.beginPath(); g.ellipse(cx, cy, R * 1.05, R * 0.55, 0, 0, 7); g.fill(); g.fillStyle = '#37474f'; g.fillRect(cx + R, cy - 4, R * 0.8, 8);
+    const col = p < 0 ? `rgb(${200 - k * 20},${70 + k * 60},${70})` : p <= 1 ? '#f9a825' : `rgb(${90 - Math.min(1, p - 1) * 60},${50 - Math.min(1, p - 1) * 30},20)`;
+    g.fillStyle = col; g.beginPath(); g.ellipse(cx, cy - 2, R * 0.6, R * 0.32, 0, 0, 7); g.fill(); if (on) { g.strokeStyle = '#fff59d'; g.lineWidth = 2; g.stroke(); rgText(g, '지금!', cx, cy - R * 0.62, 13, '#fff59d'); } else if (p > 1) rgEmoji(g, '💨', cx + 8, cy - R * 0.6, 14);
+    for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(cx - 10 + i * 10, cy - R * 0.5 - ((t * 20 + i * 7) % 14), 2, 0, 7); g.fill(); }
+  } else if (type === 'bar') {
+    const bx = x + 16, bw = w - 32, by = cy - 6; g.fillStyle = '#263238'; rgRR(g, bx, by, bw, 12, 6); g.fill(); const z0 = 0.62, z1 = 0.8; g.fillStyle = '#43a047'; g.fillRect(bx + bw * z0, by, bw * (z1 - z0), 12);
+    let q = z0 + p * (z1 - z0); q = Math.max(0, Math.min(1, q)); const icon = role === 'G' ? '🪓' : role === 'B' ? '🔨' : '🥅'; rgEmoji(g, icon, bx + bw * q, by - 10, 20);
+    if (role === 'B') rgEmoji(g, '📌', bx + bw * (z0 + z1) / 2, by + 24, 14); if (role === 'G') rgEmoji(g, '🌴', bx + bw * (z0 + z1) / 2, by + 26, 16);
+  }
+}
+// ---- 모드별 메인 장면 ----
+function rgSceneDeep(g, W, H, c, r, t, cfg, len) {
+  const d = c.s.depth || 0, dk = Math.min(1, d / 14), gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, `rgb(${10 - dk * 8},${58 - dk * 48},${92 - dk * 76})`); gr.addColorStop(1, '#01060c'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 40; i++) { const px = (i * 97.3) % W, py = (H - ((t * 30 + i * 53) % H)); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(px, py, 1.5, 1.5); }
+  const LX = [W * 0.2, W * 0.5, W * 0.8], k = Math.min(1, t / len), safe = cfg.dir.P, hy = H * 0.98 - k * H * 0.72;
+  [0, 1, 2].forEach(i => { if (i === safe) return; rgEmoji(g, (r + i) % 2 ? '🪨' : '🪼', LX[i], hy, 38); rgEmoji(g, '🪨', LX[i] + 18, hy + 22, 24); });
+  if (k < 0.85) { g.strokeStyle = '#69f0ae88'; g.setLineDash([6, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(LX[safe], H * 0.62); g.lineTo(LX[safe], hy - 30); g.stroke(); g.setLineDash([]); }
+  const me = c.mine.includes('P'), ch = me ? RGV.lane[r + 'P'] : (c.got[r + 'P'] ? safe : undefined), tgt = ch == null ? 1 : ch; RGV.subX += (LX[tgt] / W - RGV.subX) * 0.12;
+  const sx = RGV.subX * W + (RGV.shake > 0 ? Math.sin(t * 60) * 6 : 0), sy = H * 0.22 + Math.sin(t * 2) * 3;
+  g.fillStyle = '#fdd835'; g.beginPath(); g.ellipse(sx, sy, 34, 16, 0, 0, 7); g.fill(); g.fillStyle = '#f9a825'; g.fillRect(sx - 6, sy - 26, 14, 12); g.fillStyle = '#80deea'; [-14, 0, 14].forEach(o => { g.beginPath(); g.arc(sx + o, sy, 5, 0, 7); g.fill(); });
+  g.fillStyle = 'rgba(255,255,200,.18)'; g.beginPath(); g.moveTo(sx, sy + 10); g.lineTo(sx - 40, sy + 120); g.lineTo(sx + 40, sy + 120); g.closePath(); g.fill();
+  RGV.anc.forEach((a, i) => rgEmoji(g, '🐡', W - 22 - i * 22, 22, 18));
+  rgText(g, `수심 ${d * 40}m`, 12, 18, 13, '#80deea', 'left');
+  const o2 = Math.max(0, c.s.o2 || 0); g.fillStyle = '#263238'; g.fillRect(12, 30, 90, 8); g.fillStyle = o2 > 40 ? '#4fc3f7' : o2 > 20 ? '#ffb74d' : '#ef5350'; g.fillRect(12, 30, 90 * o2 / 100, 8); rgText(g, '💨', 110, 34, 11);
+}
+function rgSceneKing(g, W, H, c, r, t, cfg, len) {
+  const st = Math.min(3, Math.floor(r / 6)), gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, ['#1c5d7a', '#2a1f4a', '#123a52', '#4a3a10'][st]); gr.addColorStop(1, '#030a12'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(W * (i / 6) + Math.sin(t + i) * 10, 0); g.lineTo(W * (i / 6) + 30, 0); g.lineTo(W * (i / 6) - 40, H * 0.6); g.closePath(); g.fill(); }
+  const LX = [W * 0.2, W * 0.5, W * 0.8], up = rgWin(cfg, 'N', t) ? 1 : 0; RGV.hit = RGV.hit * 0.9;
+  const bx = W * 0.5 + Math.sin(t * 1.3) * W * 0.12, by = H * 0.32 - up * H * 0.08 + Math.sin(t * 2.2) * 6, B = ['🦀', '🐙', '🦈', '🐋'][st];
+  if (up) { g.strokeStyle = '#ffffffaa'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(bx, H * 0.2, 30 + i * 14 + (t * 40 % 14), 6, 0, 0, 7); g.stroke(); } rgText(g, '수면 위로!', bx, H * 0.08, 14, '#fff59d'); }
+  g.save(); if (RGV.hit > 0.05) { g.globalAlpha = 0.6 + Math.random() * 0.4; } rgEmoji(g, B, bx, by, 64 + up * 10); g.restore(); if (st === 3) rgEmoji(g, '👑', bx, by - 42, 26);
+  const need = 11, ok = Math.min(need, c.s.ok || 0); g.fillStyle = '#263238'; g.fillRect(W * 0.2, 10, W * 0.6, 10); g.fillStyle = '#ef5350'; g.fillRect(W * 0.2, 10, W * 0.6 * (1 - ok / need), 10); rgText(g, ['갑각 장군', '심해 마녀', '상어 제독', '물고기 왕'][st] + ` (${c.s.cleared || 0}/4)`, W * 0.5, 30, 12, '#ffcdd2');
+  const tg = cfg.dir.U; [0, 1, 2].forEach(i => { const on = i === tg; g.fillStyle = on ? `rgba(255,213,79,${0.25 + Math.sin(t * 8) * 0.12})` : 'rgba(255,255,255,.06)'; rgRR(g, LX[i] - W * 0.13, H * 0.48, W * 0.26, H * 0.12, 10); g.fill(); if (on) rgEmoji(g, '👀', LX[i], H * 0.54, 20); });
+  const ch = c.mine.includes('U') ? RGV.lane[r + 'U'] : (c.got[r + 'U'] ? tg : undefined); if (ch != null) rgEmoji(g, '🪱', LX[ch], H * 0.54 + Math.sin(t * 6) * 3, 22);
+  g.strokeStyle = '#ffffff99'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(W * 0.5, H * 0.66); g.quadraticCurveTo(W * 0.5 + Math.sin(t * 3) * 20, H * 0.5, bx, by + 20); g.stroke();
+}
+function rgSceneExp(g, W, H, c, r, t, cfg, len) {
+  g.fillStyle = '#1e88c8'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { const yy = (i * 50 + t * 60) % (H + 40) - 20; g.beginPath(); for (let x = 0; x <= W; x += 12) g.lineTo(x, yy + Math.sin(x * 0.05 + i) * 4); g.stroke(); }
+  const LX = [W * 0.2, W * 0.5, W * 0.8], k = Math.min(1, t / len), safe = cfg.dir.C, hy = -30 + k * H * 0.72, pir = r % 5 === 4;
+  [0, 1, 2].forEach(i => { if (i === safe) return; rgEmoji(g, ['🪨', '🌊', '🪨'][(r + i) % 3], LX[i], hy, 38); });
+  if (pir) { rgEmoji(g, '🏴‍☠️', W * 0.5 + Math.sin(t) * W * 0.25, H * 0.14, 34); rgText(g, '해적선! 모두 집중!', W * 0.5, H * 0.04 + 8, 13, '#ff8a80'); }
+  if (k < 0.85) { g.strokeStyle = '#ffffff88'; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(LX[safe], hy + 30); g.lineTo(LX[safe], H * 0.55); g.stroke(); g.setLineDash([]); }
+  const me = c.mine.includes('C'), ch = me ? RGV.lane[r + 'C'] : (c.got[r + 'C'] ? safe : undefined), tgt = ch == null ? 1 : ch; RGV.subX += (LX[tgt] / W - RGV.subX) * 0.12;
+  const sx = RGV.subX * W + (RGV.shake > 0 ? Math.sin(t * 60) * 6 : 0); rgEmoji(g, '⛵', sx, H * 0.55, 44); g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.moveTo(sx - 10, H * 0.62); g.lineTo(sx - 22, H * 0.64); g.moveTo(sx + 10, H * 0.62); g.lineTo(sx + 22, H * 0.64); g.stroke();
+  const hull = Math.max(0, c.s.hull || 0); rgText(g, '❤️'.repeat(Math.ceil(hull / 2)) || '💔', 12, 16, 12, '#fff', 'left'); rgText(g, `🐟 ${c.s.catch || 0}  🍳 ${c.s.food || 0}`, W - 12, 16, 12, '#fff', 'right');
+}
+function rgSceneSurv(g, W, H, c, r, t, cfg, len) {
+  const gr = g.createLinearGradient(0, 0, 0, H * 0.64); gr.addColorStop(0, ['#8fd3f4', '#9aa7b0', '#8fd3f4', '#7fb8d8'][r % 4]); gr.addColorStop(1, '#d9f2ff'); g.fillStyle = gr; g.fillRect(0, 0, W, H * 0.64);
+  if (r % 4 === 1) { g.strokeStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 40; i++) { const x = (i * 37 + t * 200) % W, y = (i * 53 + t * 400) % (H * 0.6); g.beginPath(); g.moveTo(x, y); g.lineTo(x - 3, y + 8); g.stroke(); } } else rgEmoji(g, '☀️', W * 0.85, H * 0.1, 28);
+  g.fillStyle = '#1e88c8'; g.fillRect(0, H * 0.4, W, H * 0.24); g.fillStyle = '#f2d39b'; g.beginPath(); g.ellipse(W * 0.42, H * 0.52, W * 0.36, H * 0.1, 0, 0, 7); g.fill();
+  rgEmoji(g, '🌴', W * 0.2, H * 0.36, 46); rgEmoji(g, '🌴', W * 0.62, H * 0.33, 40); rgEmoji(g, '⛺', W * 0.42, H * 0.44, 30); rgEmoji(g, '🔥', W * 0.5, H * 0.5, 18);
+  const raft = Math.min(10, c.s.raft || 0); for (let i = 0; i < 10; i++) { g.fillStyle = i < raft ? '#8d6e63' : 'rgba(141,110,99,.25)'; g.fillRect(W * 0.72 + (i % 5) * 9, H * 0.5 + Math.floor(i / 5) * 8, 7, 6); }
+  rgText(g, `🛶 뗏목 ${raft}/10`, W * 0.84, H * 0.47, 11, '#fff'); rgText(g, `🍖 ${c.s.food}  🪵 ${c.s.wood}`, 12, 16, 13, '#3e2723', 'left');
+}
+const RGS = { deep: rgSceneDeep, king: rgSceneKing, exp: rgSceneExp, surv: rgSceneSurv };
+function rgEvalFx(c, prev) {
+  const s = c.s, X = []; const d = (k) => (s[k] || 0) - (prev[k] || 0);
+  if (c.mode === 'deep') { if (d('depth') > 0) X.push(['⬇️ 더 깊이!', '#80deea']); else X.push(['💥 암초에 긁혔다! 산소 손실', '#ff8a80']); if ((s.anc || []).length > (prev.ancN || 0)) { const a = s.anc[s.anc.length - 1]; RGV.anc.push(a); X.push([`🐡 고대 물고기 발견! ${a[1]}`, '#ffd54f']); } }
+  else if (c.mode === 'exp') { if (d('hull') < 0) X.push([`💥 선체 손상 ${d('hull')}`, '#ff8a80']); if (d('catch') > 0) X.push(['🐟 물고기 낚음!', '#a5d6a7']); if (d('food') > 0) X.push(['🍳 맛있는 요리 완성', '#ffe082']); }
+  else if (c.mode === 'king') { if (d('cleared') > 0) X.push(['👑 보스 격파!!', '#ffd54f']); else if (d('ok') > 0) { X.push([`⚔️ 공격 성공 ×${d('ok')}`, '#a5d6a7']); RGV.hit = 1; } }
+  else if (c.mode === 'surv') { if (d('raft') > 0) X.push(['🔨 뗏목 한 칸 완성!', '#ffe082']); if (d('food') > 0) X.push(['🎣 식량 확보!', '#a5d6a7']); else if ((s.food || 0) <= 2) X.push(['🍖 배가 고파요… 식량이 얼마 없어요', '#ffcc80']); }
+  if (X.some(x => x[1] === '#ff8a80')) RGV.shake = 0.5;
+  X.forEach((x, i) => RGV.fx.push({ txt: x[0], col: x[1], x: 0.5, y: 0.36 + i * 0.07, t0: performance.now() + i * 120 }));
+}
+rgTick = function () {
+  const c = RGE.cur; if (!c || !RGE.ui) return; const U = RGE.ui, m = RGM[c.mode], X = RGX[c.mode], e = (Date.now() - c.t0) / 1000 - c.cd;
+  const now = performance.now(), dt = Math.min(0.1, (now - RGV.last) / 1000); RGV.last = now; RGV.shake = Math.max(0, RGV.shake - dt);
+  const prev = RGV.snap; rgEval(c); if (prev && c.ev !== RGV.ev && RGV.ev >= 0) rgEvalFx(c, prev); RGV.ev = c.ev; RGV.snap = Object.assign({}, c.s, { ancN: (c.s.anc || []).length });
+  rgBuildBtns(c); rgSize(); U.ttl.textContent = `${m.n} ${c.solo ? '· 혼자 연습' : `· ${c.list.length}명`}`; U.hud.textContent = m.hud(c.s);
+  const g = U.cv.getContext('2d'), W = U.W, H = U.H; g.setTransform(U.d, 0, 0, U.d, 0, 0); g.clearRect(0, 0, W, H);
+  const r = Math.max(0, Math.min(m.rounds - 1, Math.floor(Math.max(0, e) / m.len))), t = e < 0 ? 0 : e - r * m.len, cfg = rgCfg(c, r);
+  (RGS[c.mode] || (() => { }))(g, W, H * 0.64, c, r, e < 0 ? (e + 99) % m.len : t, cfg, m.len);
+  // 아래: 역할 게이지
+  const gs = rgGaugeRoles(c), gy = H * 0.64, gh = H - gy; g.fillStyle = '#06121e'; g.fillRect(0, gy, W, gh);
+  gs.forEach((ro, i) => { const gw = W / gs.length; rgGauge(g, X.g[ro.id] || 'bar', i * gw, gy, gw, gh, cfg, ro.id, e < 0 ? -5 : t, c.mine.includes(ro.id), !!c.got[r + ro.id], X.lbl[ro.id] || ro.n, m.len); });
+  if (!gs.length) rgText(g, '◀ ● ▶ 를 눌러 방향을 골라요', W / 2, gy + gh / 2, 13);
+  // 떠오르는 글자
+  RGV.fx = RGV.fx.filter(f => now - f.t0 < 1500); RGV.fx.forEach(f => { const k = Math.max(0, (now - f.t0) / 1500); g.globalAlpha = 1 - k; rgText(g, f.txt, f.x * W, (f.y - k * 0.08) * H, 16, f.col); g.globalAlpha = 1; });
+  if (e < 0) {
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, W, H); rgText(g, String(Math.ceil(-e)), W / 2, H * 0.3, 56, '#ffd54f');
+    const lines = c.part ? c.mine.map(id => `${m.roles.find(x => x.id === id).n}: ${X.how[id]}`) : ['형제들이 진행 중이에요 (구경)']; lines.forEach((l, i) => rgText(g, l, W / 2, H * 0.52 + i * 22, 13, '#fff'));
+    U.info.textContent = '준비!'; U.bi.style.width = '0'; return;
+  }
+  if (c.done) {
+    U.bi.style.width = '100%'; U.info.textContent = '';
+    if (!RGV.resShown) { RGV.resShown = true; const R = U.res; R.innerHTML = ''; const h = document.createElement('div'); h.style.cssText = 'font-size:40px'; h.textContent = /성공|귀환|정복|탈출/.test(c.msg || '') ? '🎉' : '😵'; const p = document.createElement('div'); p.style.cssText = 'font-weight:900;font-size:15px;margin:8px 0;line-height:1.5'; p.textContent = c.msg || '끝!'; const s2 = document.createElement('div'); s2.style.cssText = 'font-size:13px;opacity:.85'; s2.textContent = m.hud(c.s);
+      const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;margin-top:12px'; const again = document.createElement('button'); again.textContent = '🔁 다시 (혼자 연습)'; again.style.cssText = 'flex:1;padding:10px;border:0;border-radius:10px;background:#4fc3f7;font-weight:900'; again.onclick = () => { const md = c.mode; rgClose(); setTimeout(() => rgBegin(Date.now() + '', md, [rgMe()], Math.floor(Math.random() * 1e6)), 50); };
+      const cl = document.createElement('button'); cl.textContent = '닫기'; cl.style.cssText = 'flex:1;padding:10px;border:0;border-radius:10px;background:#455a64;color:#fff;font-weight:900'; cl.onclick = rgClose; row.append(again, cl); R.append(h, p, s2, row); R.style.display = 'block'; }
+    return;
+  }
+  U.bi.style.width = (t / m.len * 100) + '%'; U.info.textContent = `라운드 ${r + 1}/${m.rounds} · ${cfg.tag || ''}`;
+  U.btns.querySelectorAll('button').forEach(b => { const k = b.dataset.k, role = k[0], dd = k.length > 1 ? +k[1] : -1, rd = m.roles.find(x => x.id === role); if (!rd) return; const done = !!c.pressed[r + role]; b.style.opacity = done ? '.55' : '1'; b.style.background = rd.b === 'D' ? (RGV.lane[r + role] === dd ? '#f9a825' : '#1e3a52') : (rgWin(cfg, role, t) ? '#2e7d32' : '#1e3a52'); });
+};
+
 // ==========================================
 // 16. 초기 실행
 // ==========================================
