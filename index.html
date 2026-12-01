@@ -1151,11 +1151,11 @@ scene.fog = new THREE.FogExp2(0x9bd7f2, 0.009);
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 260);
 camera.fov = (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches) ? Math.min(82, 58 + Math.max(0, 1 - camera.aspect) * 50) : 52; camera.updateProjectionMatrix();
 const IS_MOBILE = (() => { try { return ('ontouchstart' in window) || (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches); } catch (e) { return false; } })();
-const renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 2.5 : 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = IS_MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 container.appendChild(renderer.domElement);
@@ -1167,8 +1167,8 @@ scene.add(hemiLight);
 const dirLight = new THREE.DirectionalLight(0xfff4d6, 1.35);
 dirLight.position.set(24, 38, 22);
 dirLight.castShadow = true;
-dirLight.shadow.mapSize.width = IS_MOBILE ? 1024 : 2048;
-dirLight.shadow.mapSize.height = IS_MOBILE ? 1024 : 2048;
+dirLight.shadow.mapSize.width = 2048;
+dirLight.shadow.mapSize.height = 2048;
 dirLight.shadow.camera.near = 2;
 dirLight.shadow.camera.far = 110;
 const d = 36;
@@ -2957,6 +2957,7 @@ function updatePeersAndLabels() {
   }
 
   visibleNpcs().forEach(n => {
+    if (Math.hypot(n.d.x - playerPos.x, n.d.z - playerPos.z) > 17) return;
     const sp = projectToScreen(new THREE.Vector3(n.d.x, (n.d.y || 0) + (n.d.tagY || (n.d.roam && n.v && n.v.sc ? 1.9 : 2.45)), n.d.z));
     if (!sp) return;
     const tg = document.createElement('div'); tg.className = 'nametag npc';
@@ -7949,9 +7950,9 @@ if(window.visualViewport){document.getElementById('chat-input').addEventListener
     let frames=0,t0=performance.now(),low=0,lvl=0;
     const tick=()=>{frames++;const n=performance.now();
       if(n-t0>=2000){const fps=frames*1000/(n-t0);frames=0;t0=n;
-        if(!document.hidden&&fps<26){low++;}else low=0;
-        if(low>=2&&lvl<2){lvl++;low=0;
-          if(lvl===1){renderer.setPixelRatio(1);renderer.setSize(window.innerWidth,window.innerHeight);try{say('⚙️ 부드럽게 하려고 화질을 조금 낮췄어요');}catch(e){}}
+        if(!document.hidden&&fps<18){low++;}else low=0;
+        if(low>=3&&lvl<2){lvl++;low=0;
+          if(lvl===1){renderer.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1));renderer.setSize(window.innerWidth,window.innerHeight);try{say('⚙️ 부드럽게 하려고 화질을 조금 낮췄어요');}catch(e){}}
           else{renderer.shadowMap.enabled=false;try{scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});}catch(e){}try{say('⚙️ 그림자를 껐어요 (더 부드럽게)');}catch(e){}}}}
       requestAnimationFrame(tick);};
     if(IS_MOBILE)requestAnimationFrame(tick);
@@ -7984,19 +7985,25 @@ if(window.visualViewport){document.getElementById('chat-input').addEventListener
   try{
     let camTs=0;
     window.addEventListener('pointermove',()=>{ if(isDraggingCam) camTs=Date.now(); },true);
-    const _pa=pressAction;
-    pressAction=function(){
-      if(IS_MOBILE && scr==='town'){
-        if(isDraggingCam || Date.now()-camTs<450){
-          const t=getNearTownInteractable();
-          if(t && (t.type==='building'||t.type==='exit')) return;
-        }
-      }
-      return _pa.apply(this,arguments);
-    };
+    const h=document.getElementById('interact-hint');
+    if(h){ h.onclick=()=>{ if(Date.now()-camTs<300) return; pressAction(); }; }
+  }catch(e){}
+})();
+
+
+(function runBtn(){
+  try{
+    if(!IS_MOBILE)return;
+    let on=false;
+    const b=document.createElement('button'); b.id='run-btn'; b.textContent='🏃';
+    b.style.cssText='position:fixed;right:18px;z-index:12;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(30,60,90,.75);color:#fff;font-size:24px;display:none;touch-action:none';
+    const paint=()=>{b.style.background=on?'rgba(255,152,0,.9)':'rgba(30,60,90,.75)';b.style.borderColor=on?'#ffe082':'rgba(255,255,255,.6)';};
+    b.addEventListener('pointerdown',e=>{e.preventDefault();on=!on;keys.shift=on;paint();try{say(on?'🏃 달리기 켜짐':'🚶 걷기');}catch(_){}});
+    document.body.appendChild(b); paint();
     const st=document.createElement('style');
-    st.textContent='@media (pointer:coarse){#interact-hint{pointer-events:none!important}}';
+    st.textContent='#run-btn{bottom:222px}@media (orientation:landscape) and (max-height:520px){#run-btn{bottom:190px!important}}';
     document.head.appendChild(st);
+    setInterval(()=>{ b.style.display=(scr==='town'&&!isModalOpen())?'block':'none'; if(on&&!keys.shift)keys.shift=true; },150);
   }catch(e){}
 })();
 // ==========================================
