@@ -9764,7 +9764,7 @@ function spawnSlot58() { const u = (currentUser && currentUser.uid) || 'x'; let 
   enterSpotRaw = function (i) {
     const r = _esr58.apply(this, arguments);
     try { if (scr === 'play' && S[i] && (S[i].kind === 'boat' || mp.roomId)) {
-      const SL = S[i].kind === 'boat' ? [3.6, 1.2, 6.0, -1.2, 8.4, -3.4, 10.4] : [0, -2.2, 2.2, -5.6, 5.6, -8.4, 8.4], me = currentUser && currentUser.uid;
+      const SL = S[i].kind === 'boat' ? [3.6, 1.6, 5.6, 7.6, 0.0, 9.4] : [0, -2.2, 2.2, -5.6, 5.6, -8.4, 8.4], me = currentUser && currentUser.uid;
       const taken = Object.values(mp.peers || {}).filter(p => p && p.uid !== me && p.scr === 'play' && p.spot === i && Date.now() - (p.updatedAt || 0) < 30000).map(p => +p.x || 0);
       const k0 = spawnSlot58(); let x = SL[k0];
       for (let j = 0; j < SL.length; j++) { const c = SL[(k0 + j) % SL.length]; if (!taken.some(t => Math.abs(t - c) < 1.5)) { x = c; break; } }
