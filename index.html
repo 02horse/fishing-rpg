@@ -696,7 +696,7 @@ function handleLocalBusMessage(msg) {
     mp.peers[p.uid] = { ...p, updatedAt: now };
     pruneStalePeers();
     updateRoomBadgeUI();
-    if (isModalOpen() && currentModal === 'multi') renderModal();
+    mpModalRefresh();
   } else if (msg.type === 'LEAVE_PLAYER') {
     delete mp.peers[msg.uid];
     removePeerMesh(msg.uid);
@@ -4014,7 +4014,7 @@ function animate(ts) {
       reelWrap.style.display = 'flex';
       { const G = GRADES[cur.grade]; gradeLine.style.display = 'block'; gradeLine.style.color = G.c;
         gradeLine.style.textShadow = cur.grade >= 3 ? `0 0 10px ${G.c}` : 'none';
-        gradeLine.textContent = `${'★'.repeat(cur.grade + 1)}${'☆'.repeat(Math.max(0, 6 - cur.grade))}  ${G.ic} ${G.n}${cur.boss ? ' · 👹 주인' : ''}`; }
+        gradeLine.textContent = `${'★'.repeat(cur.grade + 1)}${'☆'.repeat(Math.max(0, 6 - cur.grade))}  ${G.ic} ${G.n}${cur.f && !cur.f.special ? ' (' + gBand(cur.grade) + ')' : ''}${cur.boss ? ' · 👹 주인' : ''}`; }
 
       const pw = cur.f[4] * (cur.dm || 1);
       tpull -= dt;
@@ -4100,9 +4100,9 @@ function animate(ts) {
         tres = 0;
 
         showCaughtPreview(res.f, res.cm);
-        const star = res.f[3] <= 1.5 ? '★★★ 희귀' : res.f[3] <= 3 ? '★★ 보통' : '★ 일반';
+        const star = gradeText(cur.grade, res.f);
         document.getElementById('res-title').textContent = `${res.f[0]}  ${res.cm}cm`;
-        document.getElementById('res-sub').textContent = `${star} · ${GRADES[cur.grade].ic}${GRADES[cur.grade].n}${cur.aff ? ' · 🎯 미끼 궁합!' : ''}${res.isNew ? ' · 🎉 새로운 어종!' : ''}`;
+        document.getElementById('res-sub').textContent = `${star}${cur.aff ? ' · 🎯 미끼 궁합!' : ''}${res.isNew ? ' · 🎉 새로운 어종!' : ''}`;
         document.getElementById('res-price').textContent = `어망에 보관됨 (예상 판매가: ${res.price} G)`;
         document.getElementById('result-overlay').style.display = 'flex';
       }
@@ -5547,7 +5547,7 @@ function starTargets(i) {
 function starDetails(s) {
   const i = S.indexOf(s); if (s.secret && (state.aff[s.secret] || 0) < SECRET_AFF) return '';
   const T = starTargets(i), cols = ['#b0bec5', '#81c784', '#4fc3f7', '#ffb74d', '#ff5252', '#e040fb', '#ffd700'];
-  return `<details style="margin:4px 0"><summary style="cursor:pointer;color:#ffe082;font-size:12px">⭐ 별(★1~7)별 대상어종 보기</summary>${T.map((a, k) => `<div style="font-size:11.5px;color:${cols[k]};margin-top:2px">${'★'.repeat(k + 1)} ${a.length ? a.map(f => known(i, f[0]) || f[4] < 4 ? f[0] : '???').join(' · ') : '-'}</div>`).join('')}</details>`;
+  return `<details style="margin:4px 0"><summary style="cursor:pointer;color:#ffe082;font-size:12px">⭐ 별(★1~7)별 대상어종 보기 · 별 = 크기</summary>${T.map((a, k) => `<div style="font-size:11.5px;color:${cols[k]};margin-top:2px">${'★'.repeat(k + 1)} <span style="opacity:.75">(${gBand(k)})</span> ${a.length ? a.map(f => known(i, f[0]) || f[4] < 4 ? f[0] : '???').join(' · ') : '-'}</div>`).join('')}</details>`;
 }
 
 // ==========================================
@@ -5577,8 +5577,8 @@ applyCharacterPose = function (rig, isSeated, isWalking, phase, emo) {
   if (!rig._hold || rig._hold.key !== key) {
     v12Drop(rig);
     const m = info.ceph ? createSquidMesh(info.col, info.cm, info.name) : createFishMesh(info.col, info.cm, info.asp, info.name);
-    const sl = Math.min(2.6, Math.max(0.45, info.cm / 42));
-    const tl = 0.95 + 0.45 * sl; m.scale.setScalar(tl / (1.5 * sl));
+    const tl = Math.max(0.26, Math.min(3.4, info.cm / 74)); m.updateMatrixWorld(true);
+    { const sz = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()), l0 = Math.max(sz.x, sz.y, sz.z) || 1; m.scale.setScalar(tl / l0); }
     rig.root.add(m);
     rig._hold = { key, mesh: m, len: tl };
   }
@@ -5594,7 +5594,7 @@ applyCharacterPose = function (rig, isSeated, isWalking, phase, emo) {
   rig.headGroup.rotation.x = -0.28 * e;
   const bob = rig.torso.position.y - 1.05;
   const h = rig._hold.mesh;
-  h.position.set(0.12, 1.05 + 1.45 * e + bob + Math.sin(elapsed * 3) * 0.03, 0.55 * e);
+  { const big = Math.min(1, Math.max(0, (rig._hold.len - 1.2) / 1.6)); h.position.set(0.12, 1.05 + (1.45 - 0.7 * big) * e + bob + Math.sin(elapsed * 3) * 0.03, (0.55 + 0.4 * big) * e); }
   h.rotation.set(0, 0.6 + Math.sin(elapsed * 1.6) * 0.35, wig);
 };
 // 내 물고기: 공중 프리뷰 대신 손에 든 물고기를 사용
@@ -8412,7 +8412,7 @@ let lastShare41 = 0;
 function shareCatch() {
   if (!res || !cur) return; if (!mp.roomId) { say('📸 방에 들어가 있어야 형제들에게 자랑할 수 있어요'); return; }
   if (Date.now() - lastShare41 < 3000) { say('📸 잠시 후에 다시 자랑할 수 있어요'); return; } lastShare41 = Date.now();
-  const f = res.f, g = GRADES[cur.grade] || GRADES[GRADES.length - 1], star = f[3] <= 1.5 ? '★★★ 희귀' : f[3] <= 3 ? '★★ 보통' : '★ 일반';
+  const f = res.f, g = GRADES[cur.grade] || GRADES[GRADES.length - 1], star = '★'.repeat((cur.grade || 0) + 1) + (f[3] <= 1.5 && !f.special ? ' 💎희귀종' : '');
   const txt = ['🃏', encodeURIComponent(f[0]), res.cm, star, g.ic, encodeURIComponent(g.n), g.c, res.price || 0, res.isNew ? 1 : 0].join('|');
   sendRoomChat(txt); try { const u = currentUser?.uid || 'local'; if (mp.peers[u]) { mp.peers[u].localBubble = cardBubble(txt); mp.peers[u].localBubbleUntil = Date.now() + 4500; } } catch (e) { }
   say('📸 방 채팅에 자랑했어요!'); shareBtn.textContent = '✅ 자랑 완료'; setTimeout(() => { shareBtn.textContent = '📸 방에 자랑하기'; }, 1500);
@@ -8833,7 +8833,7 @@ function helpPanel() {
   }${sec('🏘️ 마을 · 메뉴', '⛵ 출항구(M): 낚시터 이동 · 📖 도감/어망(C): 도감·판매 · 🏅 기록/칭호(J): 내 기록·설정 · 👥 방/랭킹: 멀티 방 만들기·초대 링크<br>📱 휴대폰: 형제와 1:1 대화 · 🎪 이벤트 센터: 대회·성장·무게 맞히기 등 · ⚙️ 설정 · ❓ 도움말')
   }${sec('👥 형제와 함께', '방/랭킹 → <b>새 방 만들기</b> → <b>📤 초대 링크 공유</b>를 카톡으로 보내요. 링크를 누르면 자동으로 방에 입장!<br>잡은 물고기는 결과 창의 <b>📸 방에 자랑하기</b>로 채팅에 카드를 올리고, 형제는 👍😮🎣 반응을 눌러요.')
   }${sec('💬 채팅 · 모션', '채팅창에 <b>/춤 /ㅎㅇ /만세 /박수</b> 같은 명령을 입력하거나 🎭 버튼에서 고르세요. 새 모션: /생각 /으쓱 /근육 /기지개 /하품 /불끈 /아이고 /점검 /끄덕')
-  }${sec('⭐ 입질 등급', '잔챙이 ★1 → 일반 → 힘찬 → 대물 → 전설 → 신화 → <b>대양의 입질 ★7</b>. 별이 많을수록 힘이 세고 값이 비싸요.')
+  }${sec('⭐ 입질 등급', '별 개수 = 물고기 크기예요. ★1 잔챙이(20cm 미만) · ★2 일반(20~40) · ★3 힘찬(40~60) · ★4 대물(60~90) · ★5 전설(90~150) · ★6 신화(150~250) · <b>★7 대양(250cm 이상)</b>. 입질 때 뜨는 별이 잡힌 크기와 같아요. 클수록 힘이 세고 값이 비싸요. 💎 표시는 잘 안 나오는 희귀종.')
   }${sec('🧍 나만의 3D 모델', '무료 프로그램 <b>VRoid Studio</b>로 캐릭터를 만들어 <b>VRM</b>으로 내보내세요 (또는 Mixamo·무료 캐릭터 팩의 GLB).<br>👥 방/랭킹 → 닉네임 아래 <b>🧍 3D 모델(GLB/VRM) 불러오기</b> → 파일 선택. 뼈대를 자동으로 찾아 걷기·낚시·앉기·모션을 따라 움직여요. (지금은 내 화면에서만 보여요)')
   }${sec('💾 저장 · 팁', '기록은 <b>이 기기 브라우저</b>에 저장돼요. 설정에서 <b>백업</b>해 두세요. 비 오는 날·새벽·노을엔 대물이 잘 나와요. 🎵 음악·🔊 효과음·📳 진동은 ⚙️ 설정에서 바꿔요.')}
   <button id="hp-ok" style="width:100%;padding:12px;margin-top:6px;border:0;border-radius:12px;background:#ffd54f;font-weight:900;font-size:15px">알겠어요!</button></div>`;
@@ -9550,6 +9550,87 @@ if (ACC) setTimeout(async () => {
 // 설정·백업 화면에 계정 버튼 추가
 { const _sp54 = settingsPanel; settingsPanel = function () { const r = _sp54.apply(this, arguments); try { const o = document.getElementById('set-ov'), box = o && o.firstElementChild; if (box) { const b = document.createElement('button'); b.textContent = ACC ? `☁️ 계정: ${ACC.id} (클라우드 저장)` : '☁️ 아이디·비번 계정 (PC·폰 이어하기)'; b.style.cssText = 'width:100%;margin:10px 0 2px;padding:12px;border:0;border-radius:12px;background:#4fc3f7;font-weight:900;font-size:14.5px;color:#111;cursor:pointer'; b.onclick = () => { o.remove(); accPanel(); }; box.insertBefore(b, box.children[1] || null); } } catch (e) { } return r; }; }
 { const _bp54 = backupPanel; backupPanel = function () { const r = _bp54.apply(this, arguments); try { const o = document.getElementById('bk-ov'), box = o && o.firstElementChild; if (box) { const b = document.createElement('button'); b.textContent = '☁️ 아이디·비번으로 클라우드 저장'; b.style.cssText = 'width:100%;padding:12px;margin-bottom:8px;border:0;border-radius:12px;background:#4fc3f7;font-weight:900;font-size:15px;color:#111;cursor:pointer'; b.onclick = () => { o.remove(); accPanel(); }; box.insertBefore(b, box.children[2] || null); } } catch (e) { } return r; }; }
+
+// ============ 🛠️ v55 : 닉네임 변경 · 주민 춤 · 글씨 크기 · 별 = 크기 ============
+// ---- 방 화면: 다른 사람 위치가 바뀔 때마다 화면을 다시 그려서 입력 중인 글자가 날아가던 문제 ----
+let _mpSig = '', _mpT = 0, _mpTm = 0;
+function mpModalRefresh() {
+  if (!(isModalOpen() && currentModal === 'multi')) return;
+  const sig = Object.values(mp.peers).filter(p => p && p.uid).map(p => [p.uid, p.nickname, p.title, p.scr, p.spot, p.room, p.seated ? 1 : 0, p.totalCaught, p.maxCm, p.gold].join(',')).sort().join('|');
+  if (sig === _mpSig) return;
+  const ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && mBodyEl.contains(ae)) return;
+  const now = Date.now(); if (now - _mpT < 2000) { if (!_mpTm) _mpTm = setTimeout(() => { _mpTm = 0; mpModalRefresh(); }, 2100 - (now - _mpT)); return; }
+  _mpSig = sig; _mpT = now; renderModal();
+}
+// 화면을 다시 그려도 입력하던 글자·커서는 그대로
+{ const _rm55 = renderModal;
+  renderModal = function () {
+    let keep = null;
+    try { const vals = {}; mBodyEl.querySelectorAll('input[id],textarea[id]').forEach(i => { if (i.type !== 'file' && i.type !== 'range' && i.type !== 'checkbox' && i.value !== i.defaultValue) vals[i.id] = i.value; }); const ae = document.activeElement; keep = { vals, fid: ae && mBodyEl.contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName) ? ae.id : '', ss: ae && ae.selectionStart, m: currentModal, t: currentSubTab }; } catch (e) { }
+    const r = _rm55.apply(this, arguments);
+    try { if (keep && keep.m === currentModal && keep.t === currentSubTab) { for (const id in keep.vals) { const i = document.getElementById(id); if (i && mBodyEl.contains(i)) i.value = keep.vals[id]; } if (keep.fid) { const i = document.getElementById(keep.fid); if (i && mBodyEl.contains(i)) { i.focus({ preventScroll: true }); try { i.setSelectionRange(keep.ss, keep.ss); } catch (e) { } } } } } catch (e) { }
+    return r;
+  };
+}
+// 닉네임: 엔터로도 변경, 바로 친구들에게 알림
+{ const _rm55b = renderModal;
+  renderModal = function () {
+    const r = _rm55b.apply(this, arguments);
+    try { const ni = mBodyEl.querySelector('#nick-input'), bt = mBodyEl.querySelector('#save-nick-btn'); if (ni && bt && !ni._k55) { ni._k55 = 1; ni.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); bt.click(); } }); ni.addEventListener('keyup', e => e.stopPropagation()); } } catch (e) { }
+    return r;
+  };
+}
+// ---- 주민이 따라 춤출 때 팔·다리·머리가 계속 위로 쌓여 날아가던 문제 ----
+let ACPD = 0;
+{ const _a55 = applyCharacterPose; applyCharacterPose = function () { ACPD++; try { return _a55.apply(this, arguments); } finally { ACPD--; } }; }
+const EMB_K = ['torso', 'headGroup', 'armL', 'armRGroup', 'legL', 'legR'];
+{ const _ae55 = applyEmote;
+  applyEmote = function (rig, e) {
+    try {
+      if (ACPD === 0 && rig && rig.torso) {
+        if (!rig._eb) rig._eb = EMB_K.map(k => rig[k] ? [rig[k].position.clone(), rig[k].rotation.clone()] : null);
+        else EMB_K.forEach((k, i) => { const s2 = rig._eb[i]; if (s2 && rig[k]) rig[k].position.copy(s2[0]); });
+        rig._ebT = elapsed;
+      }
+    } catch (x) { }
+    return _ae55.apply(this, arguments);
+  };
+}
+{ const _vt55 = villagerTick;
+  villagerTick = function () {
+    const r = _vt55.apply(this, arguments);
+    try { NPCS.forEach(n => { const g = n.rig; if (g && g._eb && g._ebT !== elapsed) { EMB_K.forEach((k, i) => { const s2 = g._eb[i]; if (s2 && g[k]) { g[k].position.copy(s2[0]); g[k].rotation.copy(s2[1]); } }); g._eb = null; } }); } catch (e) { }
+    return r;
+  };
+}
+// ---- 글씨 크기 줄이기 (잡은 물고기 말풍선 · 결과 카드) ----
+{ const st = document.createElement('style'); st.textContent = `
+.bubble.catch{font-size:19px!important;padding:6px 13px!important;border-width:2px!important;max-width:min(260px,80vw)!important;line-height:1.25}
+@media (pointer:coarse){.bubble.catch{font-size:15px!important;padding:5px 10px!important}}
+.result-card{padding:9px 16px!important;min-width:min(64vw,230px)!important;border-radius:14px!important}
+#res-title{font-size:clamp(18px,3.6vw,24px)!important;margin-bottom:3px!important}
+#res-sub{font-size:clamp(12px,2.3vw,14px)!important;margin-bottom:3px!important}
+#res-price{font-size:clamp(11.5px,2.1vw,13px)!important;margin-bottom:5px!important}
+.result-card>div:last-of-type{font-size:11px!important}
+#share-btn{font-size:13px!important;padding:6px 12px!important;margin-top:4px!important}
+@media (pointer:coarse){#res-title{font-size:18px!important}#res-sub{font-size:12px!important}#res-price{font-size:11.5px!important}}`; document.head.appendChild(st); }
+// ---- ⭐ 별 = 크기 : 입질 때 뜬 별과 잡힌 크기가 항상 같게 ----
+const GBAND = [0, 20, 40, 60, 90, 150, 250];
+function gBand(g) { g = Math.max(0, Math.min(6, g | 0)); return g >= 6 ? '250cm 이상' : g === 0 ? '20cm 미만' : `${GBAND[g]}~${GBAND[g + 1]}cm`; }
+function gradeText(g, f) { const G = GRADES[g] || GRADES[0]; return `${'★'.repeat((g | 0) + 1)} ${G.ic} ${G.n.replace(/의? 입질$/, '')}${f && !f.special ? ' (' + gBand(g) + ')' : ''}${f && !f.special && f[3] <= 1.5 ? ' · 💎희귀종' : ''}`; }
+calcGrade = function (f, cm) { let g = 0; while (g < 6 && cm >= GBAND[g + 1]) g++; return g; };
+{ const _pf55 = pickFish;
+  pickFish = function () {
+    const r = _pf55.apply(this, arguments);
+    try {
+      if (r && r.f && !r.f.special) {
+        let g = calcGrade(r.f, r.cm); if (r.boss || r.legend) g = Math.max(g, 4);
+        if (g !== r.grade) { r.grade = g; if (!r.boss) { let E = null; try { E = envBonus(); } catch (e) { } r.dm = GRADES[g].dm * ((E && E.diff) || 1); } }
+      }
+    } catch (e) { }
+    return r;
+  };
+}
 
 // ==========================================
 // 16. 초기 실행
