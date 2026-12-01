@@ -3274,8 +3274,8 @@ function onCatchExtras(c,price){
   const prev=state.rec[nm]||0;if(c.cm>prev){state.rec[nm]=c.cm;if(prev>0){say(`🏆 ${nm} 신기록! ${c.cm}cm`);sendSpecial(`§R|${state.nickname}|${nm}|${c.cm}`);}}
   const tot=speciesTotal(nm);if([10,30,60].includes(tot))say(`⭐ ${nm} 마스터리 Lv.${[10,30,60].indexOf(tot)+1} 달성! 판매가 보너스`);
   const h=ENV.clock;if(h>=5&&h<7)st.dawn++;if(ENV.dayl<0.4)st.night++;
-  if(ENV.weather==='storm'&&c.grade>=3)st.stormTrophy++;
-  if(c.grade>=4)st.legend++;
+  if(ENV.weather==='storm'&&c.grade>=4)st.stormTrophy++;
+  if(c.grade>=6)st.legend++;
   if(c.boss){st.boss++;questBump('boss');}
  }
  if(ENV.frenzy>0){ENV.combo++;ENV.maxCombo=Math.max(ENV.maxCombo,ENV.combo);say(`🔥 콤보 x${ENV.combo}!`);}else ENV.combo=0;
@@ -4014,7 +4014,7 @@ function animate(ts) {
       reelWrap.style.display = 'flex';
       { const G = GRADES[cur.grade]; gradeLine.style.display = 'block'; gradeLine.style.color = G.c;
         gradeLine.style.textShadow = cur.grade >= 3 ? `0 0 10px ${G.c}` : 'none';
-        gradeLine.textContent = `${'★'.repeat(cur.grade + 1)}${'☆'.repeat(Math.max(0, 6 - cur.grade))}  ${G.ic} ${G.n}${cur.f && !cur.f.special ? ' (' + gBand(cur.grade) + ')' : ''}${cur.boss ? ' · 👹 주인' : ''}`; }
+        gradeLine.textContent = `${'★'.repeat(cur.grade + 1)}${'☆'.repeat(Math.max(0, 9 - cur.grade))}  ${G.ic} ${G.n}${cur.f && !cur.f.special ? ' (' + gBand(cur.grade) + ')' : ''}${cur.boss ? ' · 👹 주인' : ''}`; }
 
       const pw = cur.f[4] * (cur.dm || 1);
       tpull -= dt;
@@ -5540,14 +5540,14 @@ CEPH.push('꼴뚜기', '낙지', '흰오징어', '대왕문어', '창오징어',
 PRED.push('다금바리', '돗돔', '황다랑어', '대방어', '방어', '백상아리', '청새치', '갯장어', '귀상어', '강준치', '끄리', '황쏘가리', '곤들매기', '철갑 부시리', '황금 감성돔', '전설의 참다랑어', '대왕 눈다랑어');
 BOTTOM.push('성대', '홍어', '노랑가오리', '꼼치');
 function starTargets(i) {
-  const out = [[], [], [], [], [], [], []];
+  const out = Array.from({ length: 10 }, () => []);
   S[i].fish.forEach(f => { const lo = calcGrade(f, f[1]), hi = calcGrade(f, Math.round(f[2] * 1.15)); for (let k = lo; k <= hi; k++) out[k].push(f); });
   return out;
 }
 function starDetails(s) {
   const i = S.indexOf(s); if (s.secret && (state.aff[s.secret] || 0) < SECRET_AFF) return '';
-  const T = starTargets(i), cols = ['#b0bec5', '#81c784', '#4fc3f7', '#ffb74d', '#ff5252', '#e040fb', '#ffd700'];
-  return `<details style="margin:4px 0"><summary style="cursor:pointer;color:#ffe082;font-size:12px">⭐ 별(★1~7)별 대상어종 보기 · 별 = 크기</summary>${T.map((a, k) => `<div style="font-size:11.5px;color:${cols[k]};margin-top:2px">${'★'.repeat(k + 1)} <span style="opacity:.75">(${gBand(k)})</span> ${a.length ? a.map(f => known(i, f[0]) || f[4] < 4 ? f[0] : '???').join(' · ') : '-'}</div>`).join('')}</details>`;
+  const T = starTargets(i), cols = ['#b0bec5', '#81c784', '#aed581', '#4fc3f7', '#ffb74d', '#ff8a65', '#ff5252', '#e040fb', '#ffd700', '#00e5ff'];
+  return `<details style="margin:4px 0"><summary style="cursor:pointer;color:#ffe082;font-size:12px">⭐ 별(★1~10)별 대상어종 보기 · 별 = 크기</summary>${T.map((a, k) => `<div style="font-size:11.5px;color:${cols[k]};margin-top:2px">${'★'.repeat(k + 1)} <span style="opacity:.75">(${gBand(k)})</span> ${a.length ? a.map(f => known(i, f[0]) || f[4] < 4 ? f[0] : '???').join(' · ') : '-'}</div>`).join('')}</details>`;
 }
 
 // ==========================================
@@ -8185,7 +8185,7 @@ function zcBegin(id, list, sp, seed) {
 }
 function zcEngage() {
   ZC.engaged = true; const dm = 1.35 + 0.3 * ZC.n, cm = Math.round(300 + Math.random() * 120);
-  cur = { f: ['심해의 거대 보스', 300, 420, 6, 6, '#37474f', 0.3], cm, grade: 4, aff: false, boss: true, coop: true, dm };
+  cur = { f: ['심해의 거대 보스', 300, 420, 6, 6, '#37474f', 0.3], cm, grade: Math.max(6, calcGrade(null, cm)), aff: false, boss: true, coop: true, dm };
   ph = 'reel'; prog = 22; ten = 18; pull = false; tpull = 1; jerkPh = 0; jerkT = 2.6 + Math.random() * 2; bossPh = 0; bossT = 3; bossSurge = 0; held = false;
   bobTargetPos.set(0, 0, 16); bobWorldPos.copy(bobTargetPos); bobberMesh.visible = true; fishingLineObj.visible = true; spawnSplash(0, 16, 20); try { syncPlayerState(true); } catch (e) { }
 }
@@ -8425,11 +8425,11 @@ shareBtn.style.cssText = 'margin-top:10px;padding:10px 18px;border:0;border-radi
 GRADES.push({ n: '대양의 입질', ic: '🔱', c: '#ffd700', win: 0.5, dm: 2.35 });
 { const _cg = calcGrade;
   calcGrade = function (f, cm) { const g = _cg(f, cm); if (g === 5 && f[3] <= 1 && f[4] >= 3 && cm >= f[1] + (f[2] - f[1]) * 0.92) return 6; return g; }; }
-{ const _ocp = onCatchPrice; onCatchPrice = function (c) { const p = _ocp(c); return (c && c.grade === 6) ? Math.round(p * 1.6) : p; }; }
+{ const _ocp = onCatchPrice; onCatchPrice = function (c) { const p = _ocp(c); const m = c && !(c.f && c.f.special) ? ([1, 1, 1, 1, 1, 1, 1, 1.3, 1.6, 2.0][c.grade] || 1) : 1; return m > 1 ? Math.round(p * m) : p; }; }
 { const _ft42 = feelTick;
   feelTick = function (dt) {
     _ft42(dt);
-    try { if (ph === 'result' && res && cur && cur.grade === 6 && !res._ann) { res._ann = 1; say('🔱 별 7개!! 대양의 입질 — 판매가 1.6배!'); if (mp.roomId) shareCatch(); } } catch (e) { }
+    try { if (ph === 'result' && res && cur && cur.grade >= 7 && cur.f && !cur.f.special && !res._ann) { res._ann = 1; const g = cur.grade; say(`${GRADES[g].ic} 별 ${g + 1}개!! ${GRADES[g].n} — 판매가 ${[0, 0, 0, 0, 0, 0, 0, 1.3, 1.6, 2.0][g]}배!`); if (mp.roomId) shareCatch(); } } catch (e) { }
   };
 }
 // ============ 🔧 낚싯대 수리 버튼 ============
@@ -8720,7 +8720,7 @@ function levelFx(lv) {
 }
 { const _gx = grXp; grXp = function () { const l0 = state.gr.lv; const r = _gx.apply(this, arguments); if (state.gr.lv > l0) { const L = state.gr.lv; setTimeout(() => levelFx(L), 350); } return r; }; }
 { const st = document.createElement('style'); st.textContent = '@keyframes lvSpin{0%{transform:rotate(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:rotate(120deg) scale(1.1);opacity:0}}'; document.head.appendChild(st); }
-function rareTier(f, grade, boss) { if (!f || f.special) return 0; if (boss || grade >= 5 || f[3] <= 0.3) return 3; if (grade >= 4 || f[3] <= 0.6) return 2; if (f[3] <= 1.5) return 1; return 0; }
+function rareTier(f, grade, boss) { if (!f || f.special) return 0; if (boss || grade >= 7 || f[3] <= 0.3) return 3; if (grade >= 5 || f[3] <= 0.6) return 2; if (f[3] <= 1.5) return 1; return 0; }
 function rareFx(tier, f, cm) {
   const col = String(f[5] || '#ffd54f'), cx = window.innerWidth / 2, cy = window.innerHeight * 0.42;
   const nm = esc41(f[0]);
@@ -8833,7 +8833,7 @@ function helpPanel() {
   }${sec('🏘️ 마을 · 메뉴', '⛵ 출항구(M): 낚시터 이동 · 📖 도감/어망(C): 도감·판매 · 🏅 기록/칭호(J): 내 기록·설정 · 👥 방/랭킹: 멀티 방 만들기·초대 링크<br>📱 휴대폰: 형제와 1:1 대화 · 🎪 이벤트 센터: 대회·성장·무게 맞히기 등 · ⚙️ 설정 · ❓ 도움말')
   }${sec('👥 형제와 함께', '방/랭킹 → <b>새 방 만들기</b> → <b>📤 초대 링크 공유</b>를 카톡으로 보내요. 링크를 누르면 자동으로 방에 입장!<br>잡은 물고기는 결과 창의 <b>📸 방에 자랑하기</b>로 채팅에 카드를 올리고, 형제는 👍😮🎣 반응을 눌러요.')
   }${sec('💬 채팅 · 모션', '채팅창에 <b>/춤 /ㅎㅇ /만세 /박수</b> 같은 명령을 입력하거나 🎭 버튼에서 고르세요. 새 모션: /생각 /으쓱 /근육 /기지개 /하품 /불끈 /아이고 /점검 /끄덕')
-  }${sec('⭐ 입질 등급', '별 개수 = 물고기 크기예요. ★1 잔챙이(20cm 미만) · ★2 일반(20~40) · ★3 힘찬(40~60) · ★4 대물(60~90) · ★5 전설(90~150) · ★6 신화(150~250) · <b>★7 대양(250cm 이상)</b>. 입질 때 뜨는 별이 잡힌 크기와 같아요. 클수록 힘이 세고 값이 비싸요. 💎 표시는 잘 안 나오는 희귀종.')
+  }${sec('⭐ 입질 등급 (★1~10)', '별 개수 = 물고기 크기예요. ★1 잔챙이(15cm 미만) · ★2 일반(15~30) · ★3 씨알 좋은(30~45) · ★4 힘찬(45~65) · ★5 대물(65~90) · ★6 거물(90~130) · ★7 전설(130~200) · ★8 신화(200~300) · ★9 대양(300~450) · <b>★10 심연(450cm 이상)</b>. 입질 때 뜨는 별이 잡힌 크기와 같아요. ★8부터 판매가 1.3배 · ★9 1.6배 · ★10 2배. 💎 표시는 잘 안 나오는 희귀종.')
   }${sec('🧍 나만의 3D 모델', '무료 프로그램 <b>VRoid Studio</b>로 캐릭터를 만들어 <b>VRM</b>으로 내보내세요 (또는 Mixamo·무료 캐릭터 팩의 GLB).<br>👥 방/랭킹 → 닉네임 아래 <b>🧍 3D 모델(GLB/VRM) 불러오기</b> → 파일 선택. 뼈대를 자동으로 찾아 걷기·낚시·앉기·모션을 따라 움직여요. (지금은 내 화면에서만 보여요)')
   }${sec('💾 저장 · 팁', '기록은 <b>이 기기 브라우저</b>에 저장돼요. 설정에서 <b>백업</b>해 두세요. 비 오는 날·새벽·노을엔 대물이 잘 나와요. 🎵 음악·🔊 효과음·📳 진동은 ⚙️ 설정에서 바꿔요.')}
   <button id="hp-ok" style="width:100%;padding:12px;margin-top:6px;border:0;border-radius:12px;background:#ffd54f;font-weight:900;font-size:15px">알겠어요!</button></div>`;
@@ -9615,16 +9615,22 @@ const EMB_K = ['torso', 'headGroup', 'armL', 'armRGroup', 'legL', 'legR'];
 #share-btn{font-size:13px!important;padding:6px 12px!important;margin-top:4px!important}
 @media (pointer:coarse){#res-title{font-size:18px!important}#res-sub{font-size:12px!important}#res-price{font-size:11.5px!important}}`; document.head.appendChild(st); }
 // ---- ⭐ 별 = 크기 : 입질 때 뜬 별과 잡힌 크기가 항상 같게 ----
-const GBAND = [0, 20, 40, 60, 90, 150, 250];
-function gBand(g) { g = Math.max(0, Math.min(6, g | 0)); return g >= 6 ? '250cm 이상' : g === 0 ? '20cm 미만' : `${GBAND[g]}~${GBAND[g + 1]}cm`; }
+const GBAND = [0, 15, 30, 45, 65, 90, 130, 200, 300, 450];
+GRADES.splice(0, GRADES.length,
+  { n: '잔챙이 입질', ic: '🐟', c: '#b0bec5', win: 1.3, dm: 0.7 }, { n: '일반 입질', ic: '🎣', c: '#81c784', win: 1.0, dm: 0.9 },
+  { n: '씨알 좋은 입질', ic: '✨', c: '#aed581', win: 0.95, dm: 1.05 }, { n: '힘찬 입질', ic: '💪', c: '#4fc3f7', win: 0.9, dm: 1.2 },
+  { n: '대물 입질', ic: '🔥', c: '#ffb74d', win: 0.82, dm: 1.4 }, { n: '거물 입질', ic: '🐋', c: '#ff8a65', win: 0.76, dm: 1.6 },
+  { n: '전설의 입질', ic: '👑', c: '#ff5252', win: 0.7, dm: 1.8 }, { n: '신화의 입질', ic: '🌌', c: '#e040fb', win: 0.62, dm: 2.05 },
+  { n: '대양의 입질', ic: '🔱', c: '#ffd700', win: 0.54, dm: 2.35 }, { n: '심연의 입질', ic: '🌀', c: '#00e5ff', win: 0.48, dm: 2.65 });
+function gBand(g) { g = Math.max(0, Math.min(9, g | 0)); return g >= 9 ? '450cm 이상' : g === 0 ? '15cm 미만' : `${GBAND[g]}~${GBAND[g + 1]}cm`; }
 function gradeText(g, f) { const G = GRADES[g] || GRADES[0]; return `${'★'.repeat((g | 0) + 1)} ${G.ic} ${G.n.replace(/의? 입질$/, '')}${f && !f.special ? ' (' + gBand(g) + ')' : ''}${f && !f.special && f[3] <= 1.5 ? ' · 💎희귀종' : ''}`; }
-calcGrade = function (f, cm) { let g = 0; while (g < 6 && cm >= GBAND[g + 1]) g++; return g; };
+calcGrade = function (f, cm) { let g = 0; while (g < 9 && cm >= GBAND[g + 1]) g++; return g; };
 { const _pf55 = pickFish;
   pickFish = function () {
     const r = _pf55.apply(this, arguments);
     try {
       if (r && r.f && !r.f.special) {
-        let g = calcGrade(r.f, r.cm); if (r.boss || r.legend) g = Math.max(g, 4);
+        let g = calcGrade(r.f, r.cm); if (r.boss || r.legend) g = Math.max(g, 6);
         if (g !== r.grade) { r.grade = g; if (!r.boss) { let E = null; try { E = envBonus(); } catch (e) { } r.dm = GRADES[g].dm * ((E && E.diff) || 1); } }
       }
     } catch (e) { }
