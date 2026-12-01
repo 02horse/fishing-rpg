@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="낚시RPG">
+<meta name="theme-color" content="#0b1e2b">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjogIuuCmuyLnCBSUEciLCAic2hvcnRfbmFtZSI6ICLrgprsi5xSUEciLCAic3RhcnRfdXJsIjogIi4iLCAiZGlzcGxheSI6ICJmdWxsc2NyZWVuIiwgIm9yaWVudGF0aW9uIjogImFueSIsICJiYWNrZ3JvdW5kX2NvbG9yIjogIiMwYjFlMmIiLCAidGhlbWVfY29sb3IiOiAiIzBiMWUyYiJ9">
 <title>낚시 여행 멀티플레이 3D RPG</title>
 <style>
 :root{
@@ -313,6 +320,30 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   .gift-btn{top:258px!important}
 }
 html,body{overscroll-behavior:none}
+
+/* 모바일 최적화 */
+html,body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
+body{height:100dvh}
+button,.ctrl-btn,.icon-btn{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+@media (pointer:coarse){
+  .ctrl-btn,.icon-btn,.emoji-btn{min-height:40px}
+  #hud-top,.hud-pill{padding-left:max(0px,env(safe-area-inset-left))}
+}
+@media (orientation:landscape) and (max-height:520px){
+  :root{--dockTop:84px}
+  .emoji-btn{display:none!important}
+  #env-badge{display:none!important}
+  #joystick-zone{bottom:122px!important;left:max(16px,env(safe-area-inset-left))!important}
+  #jump-btn{bottom:126px!important;right:max(18px,env(safe-area-inset-right))!important;left:auto!important}
+  #act-btn{order:0!important;width:auto!important;flex:1 1 140px!important}
+  #interact-hint{bottom:100px!important}
+  #fishing-hud{bottom:100px!important}
+  #result-overlay{padding-bottom:100px!important}
+  canvas[width="160"]{top:100px!important;right:8px!important;width:84px!important;height:74px!important}
+  .side-btn{top:184px!important}
+  .gift-btn{top:218px!important}
+  .modal-box{max-height:96vh!important}
+}
 </style>
 </head>
 <body>
@@ -1105,11 +1136,12 @@ scene.background = new THREE.Color(0x87ceeb);
 scene.fog = new THREE.FogExp2(0x9bd7f2, 0.009);
 
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 260);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const IS_MOBILE = (() => { try { return ('ontouchstart' in window) || (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches); } catch (e) { return false; } })();
+const renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = IS_MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 container.appendChild(renderer.domElement);
@@ -1121,8 +1153,8 @@ scene.add(hemiLight);
 const dirLight = new THREE.DirectionalLight(0xfff4d6, 1.35);
 dirLight.position.set(24, 38, 22);
 dirLight.castShadow = true;
-dirLight.shadow.mapSize.width = 2048;
-dirLight.shadow.mapSize.height = 2048;
+dirLight.shadow.mapSize.width = IS_MOBILE ? 1024 : 2048;
+dirLight.shadow.mapSize.height = IS_MOBILE ? 1024 : 2048;
 dirLight.shadow.camera.near = 2;
 dirLight.shadow.camera.far = 110;
 const d = 36;
@@ -7885,6 +7917,31 @@ envBonus = function () {
 
 setInterval(() => { try { document.body.classList.toggle('modal-open', !!isModalOpen()); } catch (e) { } }, 250);
 if(window.visualViewport){document.getElementById('chat-input').addEventListener('focusout',()=>setTimeout(()=>window.scrollTo(0,0),120));}
+
+(function mobileOpt(){
+  try{
+    document.addEventListener('contextmenu',e=>{if(IS_MOBILE)e.preventDefault();});
+    let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<350&&!/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))e.preventDefault();lt=n;},{passive:false});
+    ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+    // 화면 꺼짐 방지
+    let wl=null;const keep=async()=>{try{if(navigator.wakeLock&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen');}catch(e){}};
+    keep();document.addEventListener('visibilitychange',keep);
+    // 회전/주소창 변화 대응
+    const fit=()=>{try{window.dispatchEvent(new Event('resize'));}catch(e){}};
+    window.addEventListener('orientationchange',()=>{setTimeout(fit,250);setTimeout(fit,700);});
+    if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{clearTimeout(fit._t);fit._t=setTimeout(fit,150);});
+    // 자동 화질 조절: FPS가 낮으면 해상도·그림자를 낮춤
+    let frames=0,t0=performance.now(),low=0,lvl=0;
+    const tick=()=>{frames++;const n=performance.now();
+      if(n-t0>=2000){const fps=frames*1000/(n-t0);frames=0;t0=n;
+        if(!document.hidden&&fps<26){low++;}else low=0;
+        if(low>=2&&lvl<2){lvl++;low=0;
+          if(lvl===1){renderer.setPixelRatio(1);renderer.setSize(window.innerWidth,window.innerHeight);try{say('⚙️ 부드럽게 하려고 화질을 조금 낮췄어요');}catch(e){}}
+          else{renderer.shadowMap.enabled=false;try{scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});}catch(e){}try{say('⚙️ 그림자를 껐어요 (더 부드럽게)');}catch(e){}}}}
+      requestAnimationFrame(tick);};
+    if(IS_MOBILE)requestAnimationFrame(tick);
+  }catch(e){}
+})();
 // ==========================================
 // 16. 초기 실행
 // ==========================================
