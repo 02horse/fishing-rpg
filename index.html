@@ -345,6 +345,18 @@ button,.ctrl-btn,.icon-btn{touch-action:manipulation;-webkit-user-select:none;us
   .gift-btn{top:218px!important}
   .modal-box{max-height:96vh!important}
 }
+
+@media (max-width:700px) and (orientation:portrait){
+  #joystick-zone{width:92px!important;height:92px!important;bottom:150px!important;left:14px!important}
+  #joystick-knob{width:38px!important;height:38px!important;margin:-19px 0 0 -19px!important}
+  #jump-btn{bottom:158px!important;width:54px!important;height:54px!important}
+  #interact-hint{bottom:250px!important}
+  #fishing-hud{bottom:160px!important}
+  #result-overlay{padding-bottom:190px!important}
+  .ctrl-btn{min-height:34px!important;padding:6px 8px!important;font-size:12.5px!important}
+  .emoji-btn{min-height:32px!important;width:42px!important;font-size:17px!important;padding:2px 0!important}
+  #act-btn{min-height:40px!important;padding:8px 10px!important;font-size:14px!important}
+}
 </style>
 </head>
 <body>
@@ -4088,7 +4100,7 @@ function animate(ts) {
       : new THREE.Vector3(playerPos.x * 0.5, 1.1, Math.min(18, bobWorldPos.z * 0.55));
 
   const effectiveYaw = camYaw;
-  const cDist = inInterior ? Math.min(camDist, INTERIORS[inInterior].camMax || 8.5) : camDist;
+  const cDist = inInterior ? Math.min(camDist, (INTERIORS[inInterior].camMax || 8.5) * (IS_MOBILE ? 1.55 : 1)) : camDist;
   const cx = targetLook.x + Math.sin(effectiveYaw) * Math.cos(camPitch) * cDist;
   const cy = targetLook.y + Math.sin(camPitch) * cDist;
   const cz = targetLook.z - Math.cos(effectiveYaw) * Math.cos(camPitch) * cDist * (scr === 'town' ? -1 : 1);
