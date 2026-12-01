@@ -3268,7 +3268,7 @@ function onCatchPrice(c){let p=calcFishPrice(c.f,c.cm);if(c.f.special)return p;
  return Math.round(p);}
 function onCatchExtras(c,price){
  const f=c.f,nm=f[0],st=state.stats;
- if(f.special==='chest'){const ids=['worm','krill','minnow','squid'],id=ids[Math.floor(Math.random()*4)];state.baits[id]=(state.baits[id]||0)+3;if(!state.equippedBait)state.equippedBait=id;st.chest++;say(`🎁 보물상자! 미끼도 들어있었어요 (${BAIT_ITEMS.find(b=>b.id===id).name.split(' (')[0]} +3)`);}
+ if(f.special==='chest'){const ids=['worm','krill','minnow','squid'],id=ids[Math.floor(Math.random()*4)];state.baits[id]=(state.baits[id]||0)+3;if(!state.equippedBait)state.equippedBait=id;st.chest++;say(`🎁 보물상자! 미끼도 들어있었어요 (${BAIT_ITEMS.find(b=>b.id===id).name.split(' (')[0]} +3) · 🎒 가방에서 확인`);}
  else if(f.special==='junk'){st.junk++;}
  else{
   const prev=state.rec[nm]||0;if(c.cm>prev){state.rec[nm]=c.cm;if(prev>0){say(`🏆 ${nm} 신기록! ${c.cm}cm`);sendSpecial(`§R|${state.nickname}|${nm}|${c.cm}`);}}
@@ -7028,7 +7028,7 @@ function drunkTick(dt) {
   const cv = document.querySelector('canvas');
   if (cv && l > 0.8) { cv.style.filter = `blur(${Math.min(3.2, (l - 0.8) * 0.55).toFixed(2)}px) saturate(${(1 + 0.1 * l).toFixed(2)})`; cv.style.transform = `rotate(${(Math.sin(tt * 0.9) * Math.min(3, l * 0.45)).toFixed(2)}deg) scale(${(1.03 + Math.min(0.06, l * 0.01)).toFixed(3)})`; }
   else if (cv && cv.style.filter) { cv.style.filter = ''; cv.style.transform = ''; }
-  if (!DR.el) { const e = document.createElement('div'); e.style.cssText = 'position:fixed;left:176px;top:calc(var(--dockTop,100px) + 4px);z-index:49;background:rgba(80,20,40,.85);color:#fff;border:1px solid #ff8a80;border-radius:12px;padding:3px 9px;font-size:12px;font-weight:800'; document.body.appendChild(e); DR.el = e; }
+  if (!DR.el) { const e = document.createElement('div'); e.style.cssText = 'position:fixed;left:216px;top:calc(var(--dockTop,100px) + 4px);z-index:49;background:rgba(80,20,40,.85);color:#fff;border:1px solid #ff8a80;border-radius:12px;padding:3px 9px;font-size:12px;font-weight:800'; document.body.appendChild(e); DR.el = e; }
   DR.el.style.display = ''; DR.el.textContent = `🥴 취기 ${'▮'.repeat(Math.min(8, Math.ceil(l)))}${'▯'.repeat(Math.max(0, 8 - Math.ceil(l)))}`;
   if (l >= 2.5 && scr === 'town' && DR.last) { const mv = Math.hypot(playerPos.x - DR.last.x, playerPos.z - DR.last.z); if (mv > 0.002 && mv < 1) { playerPos.x += Math.sin(tt * 1.9) * dt * 0.35 * (l - 2); playerPos.z += Math.cos(tt * 1.3) * dt * 0.25 * (l - 2); } }
   DR.last = { x: playerPos.x, z: playerPos.z };
@@ -7297,8 +7297,8 @@ envBonus = function () { const E = _eb33(), p = state.zt.perks; if (p.compass) E
 function ztRoll(force) {
   const r = Math.random(), sn = S[spot] ? S[spot].name : '바다', t = state.zt; state.zt.total++;
   if (r < 0.6 && !force || (force && r < 0.4)) { const k = sn; t.coins[k] = (t.coins[k] || 0) + 1; const g = 150 + Math.floor(Math.random() * 250); state.gold += g; say(`🪙 ${sn}의 오래된 동전 발견! (+${g}G · 수집 ${Object.keys(t.coins).length}/${zlCands().length}곳)`); }
-  else if (r < 0.88) { const left = ZPERK.filter(p => !t.perks[p.id]); if (left.length) { const p = left[Math.floor(Math.random() * left.length)]; t.perks[p.id] = true; say(`🎁 장비 발견: ${p.n} (${p.d}, 영구 적용)`); } else { state.gold += 500; say('🎁 낡은 장비… 이미 다 모았다 (+500G)'); } }
-  else { const left = ZSKIN.filter(p => !t.skins[p.id]); if (left.length) { const p = left[Math.floor(Math.random() * left.length)]; t.skins[p.id] = true; say(`✨ 희귀 스킨 발견: ${p.n}! (🎪 보물 탭에서 착용)`); } else { state.gold += 800; say('✨ 스킨은 다 모았다 (+800G)'); } }
+  else if (r < 0.88) { const left = ZPERK.filter(p => !t.perks[p.id]); if (left.length) { const p = left[Math.floor(Math.random() * left.length)]; t.perks[p.id] = true; say(`🎁 장비 발견: ${p.n} (${p.d}, 영구 적용 · 🎒 가방)`); } else { state.gold += 500; say('🎁 낡은 장비… 이미 다 모았다 (+500G)'); } }
+  else { const left = ZSKIN.filter(p => !t.skins[p.id]); if (left.length) { const p = left[Math.floor(Math.random() * left.length)]; t.skins[p.id] = true; say(`✨ 희귀 스킨 발견: ${p.n}! (🎒 가방에서 착용)`); } else { state.gold += 800; say('✨ 스킨은 다 모았다 (+800G)'); } }
   saveGame(); ztHat();
 }
 function ztHat() {
@@ -8425,11 +8425,11 @@ shareBtn.style.cssText = 'margin-top:10px;padding:10px 18px;border:0;border-radi
 GRADES.push({ n: '대양의 입질', ic: '🔱', c: '#ffd700', win: 0.5, dm: 2.35 });
 { const _cg = calcGrade;
   calcGrade = function (f, cm) { const g = _cg(f, cm); if (g === 5 && f[3] <= 1 && f[4] >= 3 && cm >= f[1] + (f[2] - f[1]) * 0.92) return 6; return g; }; }
-{ const _ocp = onCatchPrice; onCatchPrice = function (c) { const p = _ocp(c); const m = c && !(c.f && c.f.special) ? ([1, 1, 1, 1, 1, 1, 1, 1.3, 1.6, 2.0][c.grade] || 1) : 1; return m > 1 ? Math.round(p * m) : p; }; }
+{ const _ocp = onCatchPrice; onCatchPrice = function (c) { const p = _ocp(c); const m = c && !(c.f && c.f.special) ? (GSTAR_P[c.grade] || 1) : 1; return m !== 1 ? Math.round(p * m) : p; }; }
 { const _ft42 = feelTick;
   feelTick = function (dt) {
     _ft42(dt);
-    try { if (ph === 'result' && res && cur && cur.grade >= 7 && cur.f && !cur.f.special && !res._ann) { res._ann = 1; const g = cur.grade; say(`${GRADES[g].ic} 별 ${g + 1}개!! ${GRADES[g].n} — 판매가 ${[0, 0, 0, 0, 0, 0, 0, 1.3, 1.6, 2.0][g]}배!`); if (mp.roomId) shareCatch(); } } catch (e) { }
+    try { if (ph === 'result' && res && cur && cur.grade >= 7 && cur.f && !cur.f.special && !res._ann) { res._ann = 1; const g = cur.grade; say(`${GRADES[g].ic} 별 ${g + 1}개!! ${GRADES[g].n} — 판매가 ${GSTAR_P[g]}배!`); if (mp.roomId) shareCatch(); } } catch (e) { }
   };
 }
 // ============ 🔧 낚싯대 수리 버튼 ============
@@ -8833,7 +8833,7 @@ function helpPanel() {
   }${sec('🏘️ 마을 · 메뉴', '⛵ 출항구(M): 낚시터 이동 · 📖 도감/어망(C): 도감·판매 · 🏅 기록/칭호(J): 내 기록·설정 · 👥 방/랭킹: 멀티 방 만들기·초대 링크<br>📱 휴대폰: 형제와 1:1 대화 · 🎪 이벤트 센터: 대회·성장·무게 맞히기 등 · ⚙️ 설정 · ❓ 도움말')
   }${sec('👥 형제와 함께', '방/랭킹 → <b>새 방 만들기</b> → <b>📤 초대 링크 공유</b>를 카톡으로 보내요. 링크를 누르면 자동으로 방에 입장!<br>잡은 물고기는 결과 창의 <b>📸 방에 자랑하기</b>로 채팅에 카드를 올리고, 형제는 👍😮🎣 반응을 눌러요.')
   }${sec('💬 채팅 · 모션', '채팅창에 <b>/춤 /ㅎㅇ /만세 /박수</b> 같은 명령을 입력하거나 🎭 버튼에서 고르세요. 새 모션: /생각 /으쓱 /근육 /기지개 /하품 /불끈 /아이고 /점검 /끄덕')
-  }${sec('⭐ 입질 등급 (★1~10)', '별 개수 = 물고기 크기예요. ★1 잔챙이(15cm 미만) · ★2 일반(15~30) · ★3 씨알 좋은(30~45) · ★4 힘찬(45~65) · ★5 대물(65~90) · ★6 거물(90~130) · ★7 전설(130~200) · ★8 신화(200~300) · ★9 대양(300~450) · <b>★10 심연(450cm 이상)</b>. 입질 때 뜨는 별이 잡힌 크기와 같아요. ★8부터 판매가 1.3배 · ★9 1.6배 · ★10 2배. 💎 표시는 잘 안 나오는 희귀종.')
+  }${sec('⭐ 입질 등급 (★1~10)', '별 개수 = 물고기 크기예요. ★1 잔챙이(15cm 미만) · ★2 일반(15~30) · ★3 씨알 좋은(30~45) · ★4 힘찬(45~65) · ★5 대물(65~90) · ★6 거물(90~130) · ★7 전설(130~200) · ★8 신화(200~300) · ★9 대양(300~450) · <b>★10 심연(450cm 이상)</b>. 입질 때 뜨는 별이 잡힌 크기와 같아요. 판매가도 별마다 올라가요: ★2 ×1.05 · ★3 ×1.1 · ★4 ×1.2 · ★5 ×1.3 · ★6 ×1.45 · ★7 ×1.6 · ★8 ×1.8 · ★9 ×2.1 · ★10 ×2.5. 💎 표시는 잘 안 나오는 희귀종.')
   }${sec('🧍 나만의 3D 모델', '무료 프로그램 <b>VRoid Studio</b>로 캐릭터를 만들어 <b>VRM</b>으로 내보내세요 (또는 Mixamo·무료 캐릭터 팩의 GLB).<br>👥 방/랭킹 → 닉네임 아래 <b>🧍 3D 모델(GLB/VRM) 불러오기</b> → 파일 선택. 뼈대를 자동으로 찾아 걷기·낚시·앉기·모션을 따라 움직여요. (지금은 내 화면에서만 보여요)')
   }${sec('💾 저장 · 팁', '기록은 <b>이 기기 브라우저</b>에 저장돼요. 설정에서 <b>백업</b>해 두세요. 비 오는 날·새벽·노을엔 대물이 잘 나와요. 🎵 음악·🔊 효과음·📳 진동은 ⚙️ 설정에서 바꿔요.')}
   <button id="hp-ok" style="width:100%;padding:12px;margin-top:6px;border:0;border-radius:12px;background:#ffd54f;font-weight:900;font-size:15px">알겠어요!</button></div>`;
@@ -9802,6 +9802,50 @@ function spawnSlot58() { const u = (currentUser && currentUser.uid) || 'x'; let 
   CEPH.push('야항의 전설 · 대왕 문어');
   try { SURF_X.push('가오리'); } catch (e) { }
 }
+
+// ============ 💰 v61 : 물고기 값 인상 — 기본 1.5배 + 별이 높을수록 더 ============
+const GSTAR_P = [1, 1.05, 1.1, 1.2, 1.3, 1.45, 1.6, 1.8, 2.1, 2.5];
+{ const _cfp61 = calcFishPrice; calcFishPrice = function (f, cm) { const p = _cfp61.apply(this, arguments); return (f && f.special) ? p : Math.round(p * 1.5); }; }
+
+// ============ 🎒 v62 : 가방(인벤토리) — 보물상자에서 나온 것 한눈에 ============
+function bagPanel() {
+  const o = mkOv('bag-ov'), box = document.createElement('div');
+  box.style.cssText = 'background:#0b1e2b;border:2px solid #ffd54f;border-radius:16px;padding:14px;width:min(94vw,440px);max-height:90vh;overflow:auto;color:#fff;font-size:13px';
+  o.appendChild(box);
+  const h = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+  const btn = (label, bg, fn, dis) => { const b = h('button', `padding:6px 10px;border:0;border-radius:9px;font-weight:900;font-size:12.5px;cursor:pointer;background:${dis ? '#455a64' : bg};color:${dis ? '#aaa' : '#111'}`, label); b.disabled = !!dis; b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
+  const sec = (title, sub) => { const c = h('div', 'background:#12303f;border-radius:12px;padding:10px;margin-top:8px'); c.appendChild(h('div', 'font-weight:900;font-size:14px;margin-bottom:4px', title)); if (sub) c.appendChild(h('div', 'font-size:11.5px;opacity:.7;margin-bottom:4px', sub)); box.appendChild(c); return c; };
+  const row = (par, left, right) => { const r = h('div', 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #ffffff12'); const l = h('div', 'flex:1;line-height:1.35', null); l.textContent = left; r.appendChild(l); if (right) r.appendChild(right); par.appendChild(r); return r; };
+  const render = () => {
+    box.innerHTML = '';
+    const top = h('div', 'display:flex;justify-content:space-between;align-items:center'); top.appendChild(h('b', 'font-size:17px', '🎒 가방')); top.appendChild(btn('닫기', '#90a4ae', () => o.remove())); box.appendChild(top);
+    box.appendChild(h('div', 'margin-top:6px;font-size:14px', `💰 ${state.gold.toLocaleString()} G`));
+    // 어망 · 장비
+    { const c = sec('🐟 어망 · 🎣 장비'); row(c, `어망에 물고기 ${state.inv.length}마리`, btn('어망 열기', '#81c784', () => { o.remove(); openModal('codex', 1); }));
+      row(c, `낚싯대 Lv.${state.gear.rod} (내구도 ${state.rodBroken ? '💥부러짐' : Math.ceil(state.rodHp) + '%'}) · 릴 Lv.${state.gear.reel} · 줄 Lv.${state.gear.line}${(state.ship && state.ship.lv) ? ` · 🚢 내 배 Lv.${state.ship.lv}` : ''}`, btn('장비 보기', '#4fc3f7', () => { o.remove(); openModal('codex', 2); })); }
+    // 미끼
+    { const c = sec('🪱 미끼', '보물상자에서 나온 미끼도 여기 있어요 · 누르면 장착'); let any = false;
+      BAIT_ITEMS.forEach(b => { const n = state.baits[b.id] || 0; if (!n) return; any = true; const eq = state.equippedBait === b.id; row(c, `${b.name.split(' (')[0]} × ${n}${eq ? '  ✅ 장착 중' : ''}`, btn(eq ? '빼기' : '장착', eq ? '#b0bec5' : '#ffd54f', () => { state.equippedBait = eq ? null : b.id; saveGame(); render(); })); });
+      if (!any) row(c, '미끼가 없어요 (⚒️ 낚시방에서 살 수 있어요)'); }
+    // 보물
+    const t = state.zt || { coins: {}, perks: {}, skins: {} };
+    { const owned = ZPERK.filter(p => t.perks && t.perks[p.id]); const c = sec(`🎁 보물 장비 ${owned.length}/${ZPERK.length}`, '보물상자에서 나와요 · 가지고만 있으면 항상 효과가 적용돼요');
+      if (!owned.length) row(c, '아직 없어요'); owned.forEach(p => row(c, `${p.n} — ${p.d}`)); }
+    { const owned = ZSKIN.filter(s => t.skins && t.skins[s.id]); const c = sec(`✨ 스킨 ${owned.length}/${ZSKIN.length}`, '보물상자에서 아주 드물게 나와요 · 머리에 써져요');
+      if (!owned.length) row(c, '아직 없어요');
+      owned.forEach(s => { const on = t.worn === s.id; row(c, `${s.n}${on ? '  ✅ 착용 중' : ''}`, btn(on ? '벗기' : '착용', on ? '#b0bec5' : '#ce93d8', () => { t.worn = on ? '' : s.id; saveGame(); try { ztHat(); } catch (e) { } render(); })); }); }
+    { let cs = []; try { cs = zlCands(); } catch (e) { } const n = Object.keys(t.coins || {}).length; const c = sec(`🪙 낚시터 동전 ${n}/${cs.length || '?'}`, '전부 모으면 대물 확률 +3%'); if (n) row(c, Object.keys(t.coins).join(' · ')); else row(c, '아직 없어요'); }
+    // 채집물
+    { const ore = (state.sea && state.sea.ore) || {}; const c = sec('⛏️ 원석 · 🍄 채집물', '🍺 술집(파도 위의 술집)에서 팔 수 있어요');
+      row(c, XORES.map(x => `${x.n} ${ore[x.k] || 0}`).join(' · '));
+      row(c, `약초 ${(state.bar && state.bar.herb) || 0}개 · 산삼 ${(state.bar && state.bar.gin) || 0}뿌리`);
+      if (state.gr && state.gr.shards) row(c, `🔥 재련 조각 ${state.gr.shards}개 (낚싯대 재련에 사용)`); }
+    box.appendChild(h('div', 'font-size:11px;opacity:.6;margin-top:10px;text-align:center', '🎒 왼쪽 위 가방 버튼으로 언제든 열 수 있어요'));
+  };
+  render();
+}
+{ const b = document.createElement('button'); b.id = 'bag-btn'; b.textContent = '🎒'; b.title = '가방'; b.style.cssText = 'position:fixed;left:172px;top:var(--dockTop,100px);z-index:50;width:34px;height:34px;border-radius:50%;border:1px solid #ffd54f88;background:rgba(20,46,62,.85);color:#fff;font-size:16px;cursor:pointer;padding:0;touch-action:manipulation';
+  b.addEventListener('click', e => { e.stopPropagation(); bagPanel(); }); ['pointerdown', 'touchstart'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation())); document.body.appendChild(b); }
 
 // ==========================================
 // 16. 초기 실행
