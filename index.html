@@ -2937,7 +2937,7 @@ function removePeerMesh(uid) {
 
 function updatePeersAndLabels() {
   const overlay = document.getElementById('overlay-layer');
-  overlay.innerHTML = '';
+  ovBegin(overlay);
 
   const projectToScreen = (worldPos) => {
     const v = worldPos.clone().project(camera);
@@ -8082,7 +8082,7 @@ if(window.visualViewport){document.getElementById('chat-input').addEventListener
 /* v39 : ⚖️ 무게 맞히기 쇼 · 🐋 실전 낚시 협동 보스 */
 // ============ ⚖️ 무게 맞히기 (쇼 형식) ============
 const WG_NPC = ['👴 베테랑 한서', '👩 미나', '🐻 곰돌 선장'];
-function wgPool() { const a = []; S.forEach(s => { if (!s || !Array.isArray(s.fish)) return; s.fish.forEach(f => { if (Array.isArray(f) && typeof f[0] === 'string' && f[2] > f[1] && !f.special && f[5]) a.push(f); }); }); return a; }
+function wgPool() { const a = []; S.forEach(s => { if (!s || !Array.isArray(s.fish)) return; s.fish.forEach(f => { if (Array.isArray(f) && typeof f[0] === 'string' && f[2] > f[1] && f[1] >= 15 && !f.special && f[5]) a.push(f); }); }); return a; }
 wgFish = function (slot) {
   const P = wgPool(), q = mulb(slot * 7919 + 13), f = P.length ? P[Math.floor(q() * P.length)] : ['전갱이', 20, 35, 4, 1, '#8fb4c4', 0.26];
   const cm = Math.round(f[1] + q() * (f[2] - f[1])), asp = f[6] || 0.25, npc = WG_NPC[Math.floor(q() * WG_NPC.length)];
@@ -8092,7 +8092,7 @@ function wgInstant(v) {
   const w = state.gr.wg, now = Math.floor(Date.now() / 60000); v = Number(v); if (!(v > 0) || v > 99999) return null; if (w.fin === now) return null;
   try { wgSettle(); } catch (e) { }
   const f = wgFish(now); if (wgDay() !== w.day) { w.day = wgDay(); w.n = 0; }
-  const guess = Math.round(v * 100) / 100, err = Math.abs(guess - f.kg) / f.kg; let g = err <= 0.05 ? 800 : err <= 0.12 ? 300 : err <= 0.25 ? 100 : 0, capped = false;
+  const guess = Math.round(v * 1000) / 1000, err = Math.abs(guess - f.kg) / f.kg; let g = err <= 0.05 ? 800 : err <= 0.12 ? 300 : err <= 0.25 ? 100 : 0, capped = false;
   if (g && w.n >= 5) { g = 0; capped = true; } if (g) { w.n++; state.gold += g; }
   w.fin = now; w.slot = now; w.guess = null;
   w.last = `정답 ${f.kg.toFixed(2)}kg · 내 답 ${guess}kg · 오차 ${(err * 100).toFixed(0)}%${g ? ` → +${g}G` : (capped ? ' (오늘 보상 한도)' : '')}`;
@@ -8262,7 +8262,7 @@ function sitSet(on) {
     try {
       if (spotSit && (scr !== 'play' || isModalOpen && false)) sitSet(false);
       if (sitStool) { sitStool.visible = spotSit && scr === 'play'; if (sitStool.visible) sitStool.position.set(playerPos.x, playerPos.y + jumpY, playerPos.z); }
-      sitBtn.style.display = (scr === 'play' && !isModalOpen()) ? 'block' : 'none'; sitBtn.textContent = spotSit ? '🧍 일어나기' : '🪑 앉기';
+      sty(sitBtn, 'display', (scr === 'play' && !isModalOpen()) ? 'block' : 'none'); txt(sitBtn, spotSit ? '🧍 일어나기' : '🪑 앉기');
       if (scr === 'play') { const wm = spotSit ? 0.62 : 1; if (myRig && myRig.root) { myRig.root.position.y -= spotSit ? 0.0 : 0; } }
     } catch (e) { }
     try { spotLifeTick(dt); } catch (e) { }
@@ -8429,7 +8429,7 @@ document.body.appendChild(repBtn);
 { const _ft43 = feelTick;
   feelTick = function (dt) {
     _ft43(dt);
-    try { const on = scr === 'play' && state.rodBroken && !isModalOpen(); repBtn.style.display = on ? 'block' : 'none'; if (on) repBtn.textContent = `🔧 낚싯대 수리하기 (${repairCost()}G)`; } catch (e) { }
+    
   };
 }
 // ============ 📤 방 초대 링크 ============
@@ -8521,8 +8521,8 @@ const _cA = new THREE.Color(), _cB = new THREE.Color();
     try {
       const hp = state.rodHp == null ? 100 : state.rodHp, brk = state.rodBroken, low = !brk && hp < 45 && scr === 'play' && ph !== 'reel' && !isModalOpen();
       const on = (brk && scr === 'play' && !isModalOpen()) || low;
-      repBtn.style.display = on ? 'block' : 'none';
-      if (on) { repBtn.textContent = brk ? `🔧 낚싯대 수리하기 (${repairCost()}G)` : `⚠️ 곧 부러져요! 🔧 미리 수리 (${repairCost()}G)`; repBtn.style.background = brk ? 'rgba(183,28,28,.92)' : 'rgba(230,120,0,.92)'; repBtn.style.fontSize = brk ? '18px' : '16px'; }
+      sty(repBtn, 'display', on ? 'block' : 'none');
+      if (on) { txt(repBtn, brk ? `🔧 낚싯대 수리하기 (${repairCost()}G)` : `⚠️ 곧 부러져요! 🔧 미리 수리 (${repairCost()}G)`); sty(repBtn, 'background', brk ? 'rgba(183,28,28,.92)' : 'rgba(230,120,0,.92)'); sty(repBtn, 'fontSize', brk ? '18px' : '16px'); }
       if (scr === 'play' && ph === 'reel' && !brk) { const lvl = hp < 20 ? 2 : hp < 50 ? 1 : 0; if (lvl > wl) { wl = lvl; say(lvl === 2 ? '🚨 낚싯대가 부러지기 직전이에요!! 당기지 마세요' : '⚠️ 낚싯대가 많이 상했어요 (50% 미만)'); try { vib([60, 40, 60]); } catch (e) { } } }
       if (ph !== 'reel' || hp >= 50) wl = hp >= 50 ? 0 : (ph === 'reel' ? wl : 0);
     } catch (e) { }
@@ -8622,7 +8622,7 @@ function errReport() { const L = window.__ERR || []; return `[낚시 RPG 오류 
 // ---- 오디오: 효과음 볼륨 ----
 let _sfxG = null, _sfxC = null;
 function sfxOut(c) { if (_sfxC !== c) { _sfxC = c; _sfxG = c.createGain(); _sfxG.connect(c.destination); } _sfxG.gain.value = state.opt.vol == null ? 1 : state.opt.vol; return _sfxG; }
-function acAny() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); return AC; } catch (e) { return null; } }
+function acAny() { try { if (!AC && !window.__gest) return null; if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); return AC; } catch (e) { return null; } }
 // ---- 🎵 BGM (합성) ----
 const MID = m => 440 * Math.pow(2, (m - 69) / 12);
 const TH = {
@@ -8829,6 +8829,21 @@ function helpPanel() {
   mk('⚙️', '설정', 92, settingsPanel); mk('❓', '도움말', 132, helpPanel);
   setTimeout(() => { try { if (!localStorage.getItem('fishHelpSeen') && !isModalOpen()) helpPanel(); } catch (e) { } }, 3500); }
 
+// ============ ⚡ 최적화: 라벨 DOM 재사용 · 변경 시에만 DOM 쓰기 ============
+function sty(el, k, v) { if (el && el.style[k] !== v) el.style[k] = v; }
+function txt(el, v) { if (el && el.textContent !== v) el.textContent = v; }
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { window.__gest = 1; }, { capture: true, passive: true }));
+function ovBegin(ov) {
+  if (!ov.__pooled) { ov.__pooled = 1; ov.__i = 0;
+    ov.appendChild = function (el) { const i = this.__i++, old = this.children[i];
+      if (old && old.tagName === el.tagName) { if (old.className !== el.className) old.className = el.className; const cs = el.style.cssText; if (old.style.cssText !== cs) old.style.cssText = cs; const h = el.innerHTML; if (old.innerHTML !== h) old.innerHTML = h; return old; }
+      return Node.prototype.insertBefore.call(this, el, old || null); }; }
+  const n = ov.__i || 0; while (ov.children.length > n) ov.removeChild(ov.lastChild); ov.__i = 0;
+}
+function ovClamp() { try { const ov = document.getElementById('overlay-layer'), W = window.innerWidth, H = window.innerHeight, m = 6; const els = ov.children;
+  for (let i = 0; i < els.length; i++) { const el = els[i]; if (!/\b(bubble|nametag)\b/.test(el.className)) continue; const l = parseFloat(el.style.left), tp = parseFloat(el.style.top); if (isNaN(l)) continue;
+    if (l < 0 || l > W || tp < 0 || tp > H + 20) { el.style.display = 'none'; continue; } const half = el.offsetWidth / 2; if (!half) continue; const c = Math.max(half + m, Math.min(W - half - m, l)); if (c !== l) el.style.left = c + 'px'; } } catch (e) { } }
+{ const _uplO = updatePeersAndLabels; updatePeersAndLabels = function () { const r = _uplO.apply(this, arguments); ovClamp(); return r; }; }
 // ==========================================
 // 16. 초기 실행
 // ==========================================
