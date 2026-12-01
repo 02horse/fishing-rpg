@@ -357,6 +357,10 @@ button,.ctrl-btn,.icon-btn{touch-action:manipulation;-webkit-user-select:none;us
   .emoji-btn{min-height:32px!important;width:42px!important;font-size:17px!important;padding:2px 0!important}
   #act-btn{min-height:40px!important;padding:8px 10px!important;font-size:14px!important}
 }
+
+@media (orientation:landscape){
+  .hud-top,.hud-bottom{left:max(12px,env(safe-area-inset-left))!important;right:max(12px,env(safe-area-inset-right))!important}
+}
 </style>
 </head>
 <body>
@@ -7940,7 +7944,6 @@ if(window.visualViewport){document.getElementById('chat-input').addEventListener
 (function mobileOpt(){
   try{
     document.addEventListener('contextmenu',e=>{if(IS_MOBILE)e.preventDefault();});
-    let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<350&&!/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))e.preventDefault();lt=n;},{passive:false});
     ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
     // 화면 꺼짐 방지
     let wl=null;const keep=async()=>{try{if(navigator.wakeLock&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen');}catch(e){}};
@@ -7989,7 +7992,12 @@ if(window.visualViewport){document.getElementById('chat-input').addEventListener
     let camTs=0;
     window.addEventListener('pointermove',()=>{ if(isDraggingCam) camTs=Date.now(); },true);
     const h=document.getElementById('interact-hint');
-    if(h){ h.onclick=()=>{ if(Date.now()-camTs<300) return; pressAction(); }; }
+    if(h){
+      h.onclick=null;
+      let fired=0;
+      h.addEventListener('pointerdown',e=>{ e.preventDefault(); if(Date.now()-camTs<300) return; fired=Date.now(); pressAction(); });
+      h.addEventListener('click',()=>{ if(Date.now()-fired<600) return; if(Date.now()-camTs<300) return; pressAction(); });
+    }
   }catch(e){}
 })();
 
