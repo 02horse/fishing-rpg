@@ -378,6 +378,15 @@ button,.ctrl-btn,.icon-btn{touch-action:manipulation;-webkit-user-select:none;us
   body #run-btn{right:84px!important;bottom:126px!important}
   #interact-hint{bottom:120px!important}
 }
+
+@media (max-width:900px),(pointer:coarse){
+  .modal-overlay.npcdlg{align-items:flex-end!important;padding:0!important;background:rgba(5,16,24,.18)!important;backdrop-filter:none!important}
+  .modal-overlay.npcdlg .modal-box{height:auto!important;max-height:54vh!important;width:100vw!important;max-width:100vw!important;border-radius:18px 18px 0 0!important}
+  .modal-overlay.npcdlg .modal-body{padding:10px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .modal-overlay.npcdlg .modal-box{max-height:72vh!important;width:min(100vw,640px)!important;border-radius:16px 16px 0 0!important}
+}
 </style>
 </head>
 <body>
@@ -5484,7 +5493,7 @@ function rodStress(dt, r, rodLv) {
     state.rodBroken = true; ph = 'idle'; bobberMesh.visible = false; fishingLineObj.visible = false;
     const fh = document.getElementById('fishing-hud'); if (fh) fh.style.display = 'none';
     sfx('snap'); vib([200, 60, 200]); feel.shake = 1.6; syncPlayerState(true); saveGame();
-    say(`💥 낚싯대가 부러졌어요! R키로 수리 (${repairCost()}G)`);
+    say(`💥 낚싯대가 부러졌어요! 🔧 수리 버튼을 누르세요 (${repairCost()}G)`);
   }
 }
 window.addEventListener('keydown', e => {
@@ -8442,6 +8451,84 @@ function shareRoomLink() {
   const iv = setInterval(async () => { tries++; if (tries > 40) { clearInterval(iv); return; } if (!(typeof currentUser !== 'undefined' && currentUser) || mp.roomId) { if (mp.roomId) clearInterval(iv); return; }
     clearInterval(iv); try { const ok = await joinMultiplayerRoom(code, false); if (ok) say('🎉 초대받은 방 ' + code + ' 에 입장했어요!'); try { history.replaceState(null, '', location.pathname); } catch (e) { } } catch (e) { } }, 500);
 })();
+// ============ 🐟 신규 지역 어종 · 🗓️ 제철 어종 ============
+const SEAS = [];
+function addFish42(si, f, months) {
+  const sp = S[si]; if (!sp || sp.fish.some(x => x[0] === f[0])) return;
+  const g = f.slice(); sp.fish.push(g); MARKET[g[0]] = 1; if (months) { g.base = g[3]; g.months = months; g.sp = si; SEAS.push(g); }
+}
+{
+  const ix = k => S.findIndex(s => (s.name || '').indexOf(k) >= 0);
+  const pier = ix('방파제'), tetra = ix('테트라'), rock = ix('갯바위'), boat = ix('선상'), fresh = ix('민물낚시'), beach = ix('백사장'), est = ix('강 하구'), strm = ix('계곡');
+  const W = [11, 12, 1], WI = [12, 1, 2, 3], SP = [3, 4, 5], SU = [6, 7, 8, 9], BY = [5, 6, 7, 8], AU = [9, 10, 11];
+  [[pier, ['도루묵', 18, 26, 3, 1, '#c9b79c', .3], W], [beach, ['도루묵', 18, 26, 3, 1, '#c9b79c', .3], W],
+  [rock, ['임연수어', 25, 45, 2.5, 1, '#9a8f6a', .3], WI], [tetra, ['임연수어', 25, 45, 2.5, 1, '#9a8f6a', .3], WI],
+  [pier, ['대구', 55, 90, 1.2, 2, '#a9b7a0', .3], [12, 1, 2]], [beach, ['대구', 55, 90, 1.2, 2, '#a9b7a0', .3], [12, 1, 2]],
+  [fresh, ['빙어', 8, 16, 5, 1, '#cfe8f2', .18], [12, 1, 2]],
+  [pier, ['병어', 25, 45, 3, 1, '#cfd6d9', .5], BY], [beach, ['병어', 25, 45, 3, 1, '#cfd6d9', .5], BY], [boat, ['병어', 25, 45, 3, 1, '#cfd6d9', .5], BY],
+  [pier, ['꽁치', 25, 35, 4, 1, '#7aa6c2', .15], AU], [boat, ['꽁치', 25, 35, 4, 1, '#7aa6c2', .15], AU],
+  [est, ['은어', 15, 30, 3, 1, '#a8c97a', .22], SU], [strm, ['은어', 15, 30, 3, 1, '#a8c97a', .22], SU],
+  [rock, ['갯장어', 60, 100, 1, 2, '#8a8a7a', .08], SU], [pier, ['갯장어', 60, 100, 1, 2, '#8a8a7a', .08], SU],
+  [est, ['뱅어', 5, 10, 5, 1, '#e8eef0', .12], SP], [beach, ['주꾸미 알배기', 12, 22, 2, 1, '#c9967a', .5], SP]
+  ].forEach(([i, f, m]) => { if (i >= 0) addFish42(i, f, m); });
+  const A = { [A_TROP]: [['흰동가리', 6, 11, 4, 1, '#ff7043', .5], ['블루탱', 15, 25, 3, 1, '#1e88e5', .55], ['해마', 8, 15, 1, 2, '#ffb300', .2]],
+    [A_GLA]: [['얼음 가자미', 25, 50, 3, 1, '#bcd4de', .6], ['빙하 곤들매기', 40, 80, 1.5, 2, '#8fb8d8', .3], ['눈꽃 철갑상어', 150, 260, .3, 3, '#e3f2fd', .15]],
+    [A_VOL]: [['잿불 쏨뱅이', 18, 35, 4, 1, '#bf4a2a', .4], ['용암 전갱이', 25, 45, 3, 2, '#ff8a50', .26], ['용암 철갑상어', 140, 240, .3, 3, '#6d1b0b', .18]],
+    [A_MYS]: [['속삭이는 눈먼 고기', 20, 45, 3, 1, '#9aa4c4', .35], ['안개 뱀장어', 40, 90, 2, 2, '#7d8aa8', .08], ['심야의 등불어', 50, 110, .5, 3, '#ffe082', .3]],
+    [A_FIN]: [['별조각 멸치', 8, 15, 5, 2, '#fff59d', .25], ['은하 가시고기', 40, 90, 3, 2, '#9575cd', .3], ['유성 방어', 120, 220, .8, 3, '#4dd0e1', .25], ['오로라 곰치', 90, 180, .5, 3, '#69f0ae', .1]],
+    [A_ISL]: [['무지개 앵무', 25, 40, 3, 1, '#26c6da', .4], ['진주 해마', 10, 18, 2, 2, '#f8bbd0', .2], ['섬 방어', 60, 110, 1, 2, '#ffa726', .25]] };
+  Object.keys(A).forEach(i => A[i].forEach(f => addFish42(+i, f)));
+}
+let _seasT = 0, _seasSpot = -1;
+function seasonSync() { const mo = new Date().getMonth() + 1; SEAS.forEach(g => { g[3] = g.months.includes(mo) ? g.base : 0; }); }
+seasonSync();
+{ const _ft44 = feelTick;
+  feelTick = function (dt) {
+    _ft44(dt);
+    try {
+      _seasT -= dt; if (_seasT <= 0) { _seasT = 20; seasonSync(); }
+      if (scr === 'play' && spot !== _seasSpot) { _seasSpot = spot; const nm = SEAS.filter(g => g.sp === spot && g[3] > 0).map(g => g[0]); if (nm.length) setTimeout(() => say('🗓️ 지금 제철 어종: ' + nm.join(', ')), 1500); }
+      if (scr !== 'play') _seasSpot = -1;
+    } catch (e) { }
+  };
+}
+// ============ 🌫️ 시간대·날씨 연출 ============
+SC.rip = [];
+{ const _bsw2 = buildSpotWorld;
+  buildSpotWorld = function (idx) { _bsw2(idx); try { SC.rip = []; const n = IS_MOBILE ? 14 : 28; for (let i = 0; i < n; i++) { const r = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.45, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.visible = false; spotGroup.add(r); SC.rip.push({ m: r, t: 9 }); } } catch (e) { } };
+}
+const _cA = new THREE.Color(), _cB = new THREE.Color();
+{ const _ue42 = updateEnvironment;
+  updateEnvironment = function (dt) {
+    _ue42(dt);
+    try {
+      if (inInterior) return; const h = ENV.clock, dawn = Math.max(0, 1 - Math.abs(h - 6) / 1.6), dusk = Math.max(0, 1 - Math.abs(h - 18.1) / 1.5);
+      if (dawn > 0 && scene.fog) { scene.fog.density += dawn * 0.011; scene.fog.color.lerp(_cA.set(0xeaf0f4), dawn * 0.55); if (scene.background && scene.background.isColor) scene.background.lerp(_cA.set(0xdfe9f0), dawn * 0.35); }
+      if (dusk > 0 && scene.fog) { scene.fog.color.lerp(_cA.set(0xff9a70), dusk * 0.5); if (scene.background && scene.background.isColor) scene.background.lerp(_cB.set(0xff8a65), dusk * 0.4); hemiLight.color.lerp(_cA.set(0xffc9a0), dusk * 0.4); if (scr === 'play' && spotWaterMesh) spotWaterMesh.material.color.lerp(_cB.set(0xe0805a), dusk * 0.28); }
+      if (scr === 'play' && spotWaterMesh) { const st = ENV.weather === 'storm' ? 1 : ENV.weather === 'rain' ? 0.35 : 0; spotWaterMesh.position.y = Math.sin(elapsed * 1.3) * 0.14 * st; }
+      if (scr === 'play' && SC.rip.length) {
+        const ri = ENV.rainI; if (ri > 0.05) { const rate = ri * (IS_MOBILE ? 10 : 22) * dt; let k = Math.floor(rate) + (Math.random() < rate % 1 ? 1 : 0); for (const r of SC.rip) { if (k <= 0) break; if (r.t >= 1) { r.t = 0; r.m.position.set((Math.random() - 0.5) * 44, 0.08, 3 + Math.random() * 28); r.m.visible = true; k--; } } }
+        for (const r of SC.rip) { if (r.t >= 1) { r.m.visible = false; continue; } r.t += dt * 1.1; r.m.scale.setScalar(0.3 + r.t * 2.6); r.m.material.opacity = Math.max(0, (1 - r.t)) * 0.55; }
+      }
+    } catch (e) { }
+  };
+}
+// ============ 🔧 낚싯대 수리 · 미리 경고 ============
+{ const _ft45 = feelTick; let wl = 0;
+  feelTick = function (dt) {
+    _ft45(dt);
+    try {
+      const hp = state.rodHp == null ? 100 : state.rodHp, brk = state.rodBroken, low = !brk && hp < 45 && scr === 'play' && ph !== 'reel' && !isModalOpen();
+      const on = (brk && scr === 'play' && !isModalOpen()) || low;
+      repBtn.style.display = on ? 'block' : 'none';
+      if (on) { repBtn.textContent = brk ? `🔧 낚싯대 수리하기 (${repairCost()}G)` : `⚠️ 곧 부러져요! 🔧 미리 수리 (${repairCost()}G)`; repBtn.style.background = brk ? 'rgba(183,28,28,.92)' : 'rgba(230,120,0,.92)'; repBtn.style.fontSize = brk ? '18px' : '16px'; }
+      if (scr === 'play' && ph === 'reel' && !brk) { const lvl = hp < 20 ? 2 : hp < 50 ? 1 : 0; if (lvl > wl) { wl = lvl; say(lvl === 2 ? '🚨 낚싯대가 부러지기 직전이에요!! 당기지 마세요' : '⚠️ 낚싯대가 많이 상했어요 (50% 미만)'); try { vib([60, 40, 60]); } catch (e) { } } }
+      if (ph !== 'reel' || hp >= 50) wl = hp >= 50 ? 0 : (ph === 'reel' ? wl : 0);
+    } catch (e) { }
+  };
+}
+
+{ const _rm46 = renderModal; renderModal = function () { _rm46.apply(this, arguments); try { modalEl.classList.toggle('npcdlg', !!currentNpc); } catch (e) { } }; }
 // ==========================================
 // 16. 초기 실행
 // ==========================================
