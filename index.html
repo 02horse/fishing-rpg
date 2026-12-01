@@ -1950,7 +1950,7 @@ let seatedSeatIdx = -1;
 let power = 0, pd = 1, castPow = 0.5;
 let tfly = 0, twait = 0, tbite = 0, tres = 0;
 // 입질 대기시간: 지수분포(금방 오기도, 한참 안 오기도) + 가끔 초장기 무입질
-function biteRoll() { const u = Math.max(0.02, Math.random()); let t = 0.9 + (-Math.log(u)) * 3.4; if (Math.random() < 0.1) t += 5 + Math.random() * 8; return Math.min(t, 24); }
+function biteRoll() { let t = 4 + Math.random() * 11; if (Math.random() < 0.25) t += 4 + Math.random() * 10; if (Math.random() < 0.08) t = 3 + Math.random() * 2; return Math.min(t, 28); }
 let cur = null, res = null;
 let prog = 0, ten = 0, pull = false, tpull = 1;
 const bobStartPos = new THREE.Vector3();
@@ -8361,6 +8361,8 @@ wgQuestion = function (f) {
 }
 { const _wgShow = wgShow; wgShow = function () { _wgShow(); try { const now = Math.floor(Date.now() / 60000); if (!(state.gr.wg.fin === now)) sendSpecial(`§D|gi|${now}|${encodeURIComponent(state.nickname || '낚시꾼')}`); } catch (e) { } }; }
 
+{ const _vt41 = villagerTick; let _lt41 = performance.now();
+  villagerTick = function (dt) { const n = performance.now(), r = Math.min(0.1, (n - _lt41) / 1000 || 0); _lt41 = n; return _vt41(r > dt ? r : dt); }; }
 // ==========================================
 // 16. 초기 실행
 // ==========================================
