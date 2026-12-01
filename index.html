@@ -2630,7 +2630,7 @@ function pressAction() {
 
   held = true;
   if (ph === 'idle' && onBoat && nearestNpc(2.4)) { held = false; talkNpc(nearestNpc(2.4)); return; }
-  if (ph === 'idle' && state.rodBroken) { held = false; say(`💥 낚싯대가 부러져 있어요! R키로 수리 (${repairCost()}G)`); return; }
+  if (ph === 'idle' && state.rodBroken) { held = false; say(`💥 낚싯대가 부러져 있어요! 🔧 수리 버튼을 누르세요 (${repairCost()}G)`); return; }
   if (ph === 'idle') {
     ph = 'charge';
     power = 0;
@@ -8407,6 +8407,18 @@ GRADES.push({ n: '대양의 입질', ic: '🔱', c: '#ffd700', win: 0.5, dm: 2.3
   feelTick = function (dt) {
     _ft42(dt);
     try { if (ph === 'result' && res && cur && cur.grade === 6 && !res._ann) { res._ann = 1; say('🔱 별 7개!! 대양의 입질 — 판매가 1.6배!'); if (mp.roomId) shareCatch(); } } catch (e) { }
+  };
+}
+// ============ 🔧 낚싯대 수리 버튼 ============
+const repBtn = document.createElement('button'); repBtn.id = 'repair-btn';
+repBtn.style.cssText = 'position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:30;display:none;padding:14px 22px;border-radius:16px;border:3px solid #ffd54f;background:rgba(183,28,28,.92);color:#fff;font-weight:900;font-size:18px;box-shadow:0 8px 24px rgba(0,0,0,.5);touch-action:manipulation;pointer-events:auto';
+['pointerdown', 'touchstart', 'mousedown'].forEach(ev => repBtn.addEventListener(ev, e => e.stopPropagation()));
+repBtn.addEventListener('click', e => { e.stopPropagation(); try { repairRod(); } catch (er) { } });
+document.body.appendChild(repBtn);
+{ const _ft43 = feelTick;
+  feelTick = function (dt) {
+    _ft43(dt);
+    try { const on = scr === 'play' && state.rodBroken && !isModalOpen(); repBtn.style.display = on ? 'block' : 'none'; if (on) repBtn.textContent = `🔧 낚싯대 수리하기 (${repairCost()}G)`; } catch (e) { }
   };
 }
 // ==========================================
