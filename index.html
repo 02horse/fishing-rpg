@@ -8265,7 +8265,7 @@ window.addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === '
 // ============ 🌅 낚시터 풍경 (이름에 맞는 배경 · 살아있는 움직임) ============
 const SC = { life: [], jump: 0, extra: [] };
 { const _bsw = buildSpotWorld;
-  buildSpotWorld = function (idx) { _bsw(idx); try { spotScenery(idx); } catch (e) { console.warn('scenery', e); } };
+  buildSpotWorld = function (idx) { _bsw(idx); try { bobberBoost(); } catch (e) { console.warn('bobber', e); } try { spotScenery(idx); } catch (e) { console.warn('scenery', e); } };
 }
 function spotScenery(idx) {
   SC.life = []; SC.jump = 2 + Math.random() * 3; const s = S[idx], nm = s.name || '', kind = s.kind, G = spotGroup, mob = IS_MOBILE;
@@ -8363,6 +8363,21 @@ wgQuestion = function (f) {
 
 { const _vt41 = villagerTick; let _lt41 = performance.now();
   villagerTick = function (dt) { const n = performance.now(), r = Math.min(0.1, (n - _lt41) / 1000 || 0); _lt41 = n; return _vt41(r > dt ? r : dt); }; }
+// ============ 🎯 찌 잘 보이게 ============
+function bobberBoost() {
+  const b = bobberMesh; if (!b || b.userData.boost) return; b.userData.boost = 1; const k = IS_MOBILE ? 2.3 : 1.8;
+  (b.userData.fl || []).forEach(o => { o.scale.setScalar(k); if (o.material) { o.material.emissive = new THREE.Color(o.material.color.getHex() === 0xffffff ? 0x555555 : 0x661100); } });
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.11 * k, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff6d00 })); tip.position.y = 0.32 * k + 0.28 * k; b.add(tip);
+  const tip2 = new THREE.Mesh(new THREE.SphereGeometry(0.2 * k, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffff00, transparent: true, opacity: 0.35, depthWrite: false })); tip2.position.copy(tip.position); b.add(tip2);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.5 * k, 0.62 * k, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; b.add(ring); b.userData.ring = ring; b.userData.tip2 = tip2;
+}
+{ const _ft41 = feelTick;
+  feelTick = function (dt) {
+    _ft41(dt);
+    try { const b = bobberMesh; if (b && b.visible && b.userData.ring) { const bite = ph === 'bite', t = elapsed, r = b.userData.ring; const p = (t * (bite ? 5 : 1.4)) % 1; r.scale.setScalar(1 + p * (bite ? 1.6 : 0.8)); r.material.opacity = (1 - p) * (bite ? 1 : 0.8); r.material.color.setHex(bite ? 0xff5252 : 0xffffff); b.userData.tip2.material.opacity = bite ? 0.35 + Math.abs(Math.sin(t * 14)) * 0.6 : 0.3 + Math.sin(t * 3) * 0.1; } } catch (e) { }
+  };
+}
 // ==========================================
 // 16. 초기 실행
 // ==========================================
