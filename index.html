@@ -4119,7 +4119,10 @@ function animate(ts) {
     camGoal.lerp(close, V12.zoom);
     lookGoal.lerp(new THREE.Vector3(fx, fy - 0.1, fz), V12.zoom);
   }
-  camera.position.lerp(camGoal, V12.zoom > 0.002 ? 0.14 : 0.12);
+  { const ck = scr + '|' + inInterior; if (ck !== globalThis.__ck) { globalThis.__ck = ck; globalThis.__snap = 3; }
+    const kk = globalThis.__snap > 0 ? 1 : (1 - Math.exp(-dt * (V12.zoom > 0.002 ? 9.5 : 8)));
+    if (globalThis.__snap > 0) globalThis.__snap--;
+    camera.position.lerp(camGoal, kk); }
   camera.lookAt(lookGoal);
   if (scr === 'town' && !inInterior) { dirLight.position.set(playerPos.x + 24, 38, playerPos.z + 22); dirLight.target.position.set(playerPos.x, 0, playerPos.z); }
   else { dirLight.position.set(24, 38, 22); dirLight.target.position.set(0, 0, 0); }
