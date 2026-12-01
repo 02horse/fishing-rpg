@@ -8528,7 +8528,86 @@ const _cA = new THREE.Color(), _cB = new THREE.Color();
   };
 }
 
-{ const _rm46 = renderModal; renderModal = function () { _rm46.apply(this, arguments); try { modalEl.classList.toggle('npcdlg', !!currentNpc); } catch (e) { } }; }
+{ const _rm46 = renderModal; renderModal = function () { _rm46.apply(this, arguments); try { modalEl.classList.toggle('npcdlg', !!currentNpc); } catch (e) { } try { if (currentModal === 'journal') addJournalExtras(); } catch (e) { } }; }
+// ============ 😮 자랑 카드 반응 ============
+const RX = {};
+{ const _cch = chatCardHtml;
+  chatCardHtml = function (c) { const h = _cch(c); if (!h) return h; const r = RX[c.id] || {}, me = state.nickname || '나';
+    const btn = e => { const n = Object.keys(r[e] || {}).length, mine = !!(r[e] && r[e][me]); return `<button data-rx="1" data-cid="${esc41(c.id)}" data-e="${e}" style="margin-right:8px;padding:5px 12px;border-radius:14px;border:1px solid ${mine ? '#ffd54f' : '#546e7a'};background:${mine ? '#4e3d00' : '#1c3345'};color:#fff;font-size:15px;font-weight:800;touch-action:manipulation">${e}${n ? ' ' + n : ''}</button>`; };
+    return `<div style="width:100%">${h}<div style="margin-top:6px">${btn('👍')}${btn('😮')}${btn('🎣')}</div></div>`; }; }
+mBodyEl.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-rx]'); if (!b) return; try { sendSpecial(`§D|rx|${b.dataset.cid}|${encodeURIComponent(b.dataset.e)}|${encodeURIComponent(state.nickname || '낚시꾼')}`); } catch (er) { } });
+{ const _hsw2 = handleSpecial;
+  handleSpecial = function (c) {
+    const tx = String(c.text || ''); if (!/^§D\|rx\|/.test(tx)) return _hsw2(c);
+    if (seenSp.has(c.id)) return; seenSp.add(c.id); const p = tx.split('|');
+    try { const cid = p[2], e = decodeURIComponent(p[3]), nk = decodeURIComponent(p[4]); (RX[cid] = RX[cid] || {}); (RX[cid][e] = RX[cid][e] || {})[nk] = 1;
+      const owner = mp.chatLogs.find(x => x.id === cid); if (owner && owner.uid === (currentUser && currentUser.uid) && nk !== (state.nickname || '')) say(`${e} ${nk}님이 내 자랑에 반응했어요!`);
+      if (isModalOpen() && currentModal === 'multi' && currentSubTab === 1) renderModal(); } catch (er) { }
+  };
+}
+// ============ 🏆 신기록 연출 ============
+state.recLog = state.recLog || [];
+{ const st = document.createElement('style'); st.textContent = '@keyframes recFlash{0%{opacity:0}15%{opacity:.85}100%{opacity:0}}@keyframes recFall{0%{transform:translateY(-10vh) rotate(0);opacity:1}100%{transform:translateY(105vh) rotate(540deg);opacity:.8}}@keyframes recPop{0%{transform:translate(-50%,0) scale(.4);opacity:0}15%{transform:translate(-50%,0) scale(1.15);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-20px) scale(1);opacity:0}}'; document.head.appendChild(st); }
+function recFx(name, cm, prev, overall) {
+  const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden';
+  const fl = document.createElement('div'); fl.style.cssText = `position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,${overall ? 'rgba(255,215,0,.8)' : 'rgba(255,236,150,.6)'},transparent 70%);animation:recFlash 1.4s ease-out forwards`; o.appendChild(fl);
+  const em = overall ? ['🏆', '⭐', '✨', '🎉', '🐟'] : ['✨', '🎉', '⭐', '🐟'], n = IS_MOBILE ? 16 : 28;
+  for (let i = 0; i < n; i++) { const s = document.createElement('div'); s.textContent = em[i % em.length]; s.style.cssText = `position:absolute;left:${Math.random() * 100}%;top:0;font-size:${18 + Math.random() * 18}px;animation:recFall ${1.8 + Math.random() * 1.4}s ${Math.random() * .6}s ease-in forwards`; o.appendChild(s); }
+  const t = document.createElement('div'); t.style.cssText = 'position:absolute;left:50%;top:22%;transform:translate(-50%,0);text-align:center;color:#fff;font-weight:900;text-shadow:0 3px 14px #000;animation:recPop 3s ease-out forwards;white-space:nowrap;max-width:94vw';
+  t.innerHTML = `<div style="font-size:${overall ? 30 : 24}px;color:#ffe082">${overall ? '🏆 내 최대어 갱신!' : '🏅 신기록!'}</div><div style="font-size:20px">${esc41(name)} ${cm}cm <span style="color:#a5d6a7;font-size:15px">(+${cm - prev}cm)</span></div>`; o.appendChild(t);
+  document.body.appendChild(o); setTimeout(() => o.remove(), 3600);
+  try { sfx('win'); tone(660, 880, .12, 'triangle', .22, .15); tone(880, 1100, .12, 'triangle', .22, .3); tone(1100, 1400, .25, 'triangle', .25, .45); } catch (e) { } try { vib([60, 40, 60, 40, 140]); } catch (e) { }
+}
+{ const _oce = onCatchExtras;
+  onCatchExtras = function (c, price) {
+    let nm = null, prev = 0, prevAll = 0; try { if (c && c.f && !c.f.special) { nm = c.f[0]; prev = state.rec[nm] || 0; prevAll = Math.max(0, ...Object.values(state.rec || {})); } } catch (e) { }
+    const r = _oce(c, price);
+    try { if (nm && prev > 0 && c.cm > prev) { const overall = c.cm > prevAll; state.recLog.push({ n: nm, cm: c.cm, p: prev, t: Date.now(), all: overall ? 1 : 0 }); if (state.recLog.length > 30) state.recLog.shift(); setTimeout(() => recFx(nm, c.cm, prev, overall), 400); } } catch (e) { }
+    return r;
+  };
+}
+// ============ 💾 자동 저장 표시 · 백업 · 🔋 절전 ============
+const savePill = document.createElement('div'); savePill.textContent = '💾 저장됨';
+savePill.style.cssText = 'position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 3px);z-index:15;font-size:10.5px;font-weight:800;color:#a5d6a7;background:rgba(11,30,43,.8);padding:2px 8px;border-radius:10px;opacity:0;transition:opacity .35s;pointer-events:none';
+document.body.appendChild(savePill); let _spT = 0, _spLast = 0;
+{ const _sg = saveGame; saveGame = function () { _sg.apply(this, arguments); try { const n = Date.now(); if (n - _spLast < 700) return; _spLast = n; savePill.style.opacity = '1'; clearTimeout(_spT); _spT = setTimeout(() => { savePill.style.opacity = '0'; }, 1600); } catch (e) { } }; }
+let LP = false; try { LP = localStorage.getItem('fishLP') === '1'; } catch (e) { }
+let _lpR = 0; { const _rr = renderer.render.bind(renderer); renderer.render = function (a, b) { if (LP) { const n = performance.now(); if (n - _lpR < 30) return; _lpR = n; } return _rr(a, b); }; }
+function lpSet(on, auto) {
+  LP = !!on; try { localStorage.setItem('fishLP', on ? '1' : '0'); if (!auto) localStorage.setItem('fishLPuser', on ? '1' : '0'); } catch (e) { }
+  try { renderer.setPixelRatio(on ? 1 : Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 2.5 : 2)); renderer.setSize(window.innerWidth, window.innerHeight); renderer.shadowMap.enabled = !on; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } catch (e) { }
+  say(on ? (auto ? '🔋 배터리가 적어 절전 모드를 켰어요 (30fps·낮은 화질)' : '🔋 절전 모드 켜짐 (30fps·낮은 화질)') : '🔆 절전 모드 꺼짐 (원래 화질)');
+}
+if (LP) setTimeout(() => lpSet(true, true), 800);
+try { if (navigator.getBattery) navigator.getBattery().then(b => { const chk = () => { let u = null; try { u = localStorage.getItem('fishLPuser'); } catch (e) { } if (!LP && u !== '0' && !b.charging && b.level <= 0.2) lpSet(true, true); }; b.addEventListener('levelchange', chk); b.addEventListener('chargingchange', chk); chk(); }).catch(() => { }); } catch (e) { }
+function backupPanel() {
+  let o = document.getElementById('bk-ov'); if (o) o.remove();
+  o = document.createElement('div'); o.id = 'bk-ov'; o.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px';
+  o.innerHTML = `<div style="background:#0b1e2b;border:2px solid #4fc3f7;border-radius:16px;padding:16px;width:min(94vw,440px);max-height:90vh;overflow:auto;color:#fff"><div style="font-weight:900;font-size:17px;margin-bottom:6px">💾 저장 · 백업 · 절전</div><div style="font-size:12.5px;opacity:.85;margin-bottom:10px;line-height:1.5">게임은 이 기기의 브라우저에만 저장돼요. 폰을 바꾸거나 사이트 데이터를 지우면 사라지니 가끔 백업하세요.</div>
+  <button id="bk-file" style="width:100%;padding:12px;margin-bottom:8px;border:0;border-radius:12px;background:#ffd54f;font-weight:900;font-size:15px">📥 파일로 저장하기</button>
+  <button id="bk-copy" style="width:100%;padding:12px;margin-bottom:8px;border:0;border-radius:12px;background:#81c784;font-weight:900;font-size:15px">📋 백업 코드 복사 (카톡 '나와의 채팅'에 붙여넣기)</button>
+  <div style="font-weight:800;margin:10px 0 4px">📤 불러오기</div><input id="bk-pick" type="file" accept=".json,application/json,text/plain" style="width:100%;font-size:13px;margin-bottom:6px"><textarea id="bk-ta" rows="3" placeholder="또는 백업 코드를 여기에 붙여넣기" style="width:100%;box-sizing:border-box;border-radius:10px;border:0;padding:8px;font-size:13px;background:#fff;color:#111"></textarea>
+  <button id="bk-load" style="width:100%;padding:12px;margin-top:6px;border:0;border-radius:12px;background:#ef9a9a;font-weight:900;font-size:15px">⚠️ 불러오기 (지금 데이터를 덮어써요)</button>
+  <div style="font-weight:800;margin:12px 0 4px">🔋 절전 모드</div><button id="bk-lp" style="width:100%;padding:12px;border:0;border-radius:12px;background:#4fc3f7;font-weight:900;font-size:15px"></button><div style="font-size:11.5px;opacity:.7;margin-top:4px">폰 온도는 알 수 없어요. 배터리 20% 이하(지원 기기)면 자동으로 켜지고, 여기서 직접 켜고 끌 수 있어요.</div>
+  <div id="bk-msg" style="font-size:12.5px;margin-top:8px;min-height:18px;color:#a5d6a7"></div><button id="bk-x" style="width:100%;padding:10px;margin-top:6px;border:0;border-radius:12px;background:#455a64;color:#fff;font-weight:900">닫기</button></div>`;
+  document.body.appendChild(o); const q = s => o.querySelector(s), msg = t => { q('#bk-msg').textContent = t; };
+  const dump = () => JSON.stringify({ app: 'fishing-rpg', v: 1, at: Date.now(), state });
+  o.addEventListener('click', e => { if (e.target === o) o.remove(); }); q('#bk-x').onclick = () => o.remove();
+  const lpLabel = () => { q('#bk-lp').textContent = LP ? '🔆 절전 모드 끄기 (지금: 켜짐)' : '🔋 절전 모드 켜기 (지금: 꺼짐)'; }; lpLabel(); q('#bk-lp').onclick = () => { lpSet(!LP, false); lpLabel(); };
+  q('#bk-file').onclick = () => { try { const blob = new Blob([dump()], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `fishing-rpg-backup-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 500); msg('✅ 파일 저장을 시도했어요. 카톡 안 브라우저에서 안 되면 아래 "백업 코드 복사"를 쓰세요'); } catch (e) { msg('⚠️ 파일 저장이 안 돼요. 코드 복사를 쓰세요'); } };
+  q('#bk-copy').onclick = async () => { const t = dump(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { } if (!ok) { const ta = q('#bk-ta'); ta.value = t; ta.focus(); ta.select(); try { ta.setSelectionRange(0, t.length); ok = document.execCommand('copy'); } catch (e) { } } msg(ok ? '✅ 백업 코드를 복사했어요. 카톡 나와의 채팅 등에 붙여넣어 보관하세요' : '⚠️ 자동 복사가 막혀서 아래 칸에 코드를 넣었어요. 길게 눌러 직접 복사하세요'); };
+  const restore = txt => { let d; try { d = JSON.parse(txt); } catch (e) { msg('⚠️ 올바른 백업이 아니에요'); return; } const st = d && d.state; if (!st || typeof st !== 'object' || !st.gear || st.gold == null) { msg('⚠️ 이 게임의 백업이 아니에요'); return; }
+    if (!confirm('지금 저장된 데이터가 백업 내용으로 바뀌어요. 계속할까요?')) return; try { Object.keys(state).forEach(k => delete state[k]); Object.assign(state, st); localStorage.setItem('fishingRpgSave', JSON.stringify(state)); msg('✅ 불러왔어요! 잠시 후 새로고침해요'); setTimeout(() => location.reload(), 900); } catch (e) { msg('⚠️ 불러오기에 실패했어요'); } };
+  q('#bk-pick').onchange = e => { const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { q('#bk-ta').value = String(r.result || ''); msg('파일을 읽었어요. 아래 불러오기를 눌러주세요'); }; r.readAsText(f); };
+  q('#bk-load').onclick = () => restore(q('#bk-ta').value.trim());
+}
+function addJournalExtras() {
+  const b = document.createElement('div'); b.className = 'rpg-card'; b.style.cssText = 'flex-direction:column;align-items:stretch;gap:8px';
+  const recs = Object.entries(state.rec || {}).sort((a, c) => c[1] - a[1]).slice(0, 12), lg = (state.recLog || []).slice(-5).reverse();
+  b.innerHTML = `<div style="font-weight:900">🏅 내 어종별 기록 (최대 길이 TOP ${recs.length})</div><div style="font-size:12.5px;line-height:1.6">${recs.length ? recs.map(([n, cm], i) => `${i + 1}. ${esc41(n)} <b style="color:#ffe082">${cm}cm</b>`).join('<br>') : '아직 기록이 없어요'}</div>${lg.length ? `<div style="font-weight:800;margin-top:4px">🆕 최근 신기록</div><div style="font-size:12px;opacity:.9;line-height:1.6">${lg.map(x => `${x.all ? '🏆' : '🏅'} ${esc41(x.n)} ${x.p}→<b>${x.cm}cm</b> · ${new Date(x.t).toLocaleDateString('ko-KR')}`).join('<br>')}</div>` : ''}<button class="action-sm gold" id="bk-open">💾 저장 · 백업 · 절전 모드</button>`;
+  mBodyEl.appendChild(b); b.querySelector('#bk-open').onclick = backupPanel;
+}
+
 // ==========================================
 // 16. 초기 실행
 // ==========================================
