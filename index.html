@@ -1230,7 +1230,7 @@ const ROD_COLORS = [0x6d4c41, 0x8d6e63, 0x2e7d32, 0x1565c0, 0x7b1fa2, 0xe65100, 
 
 function createCharacterRig(colorHex = '#e07a3a', rodLv = 1, anime = false) {
   if (anime) return buildAnimeRig(colorHex, rodLv, anime === true ? null : anime);
-  if (!window.__blockRig) return buildRealRig(colorHex, rodLv, window.__hiRig);
+  if (!globalThis.__blockRig) return buildRealRig(colorHex, rodLv, globalThis.__hiRig);
   const root = new THREE.Group();
 
   // 몸통
@@ -6406,10 +6406,10 @@ function addFacePlane(rig, fi) {
 }
 function buildAnimeRig(colorHex, rodLv, look) {
   const L = animeLook(look || state.look);
-  if (L.st === 'dwarf') return buildDwarfRig(colorHex, rodLv);
-  if (L.st === 'jackal') return buildJackalRig(colorHex, rodLv);
-  if (L.st === 'ice') return buildIceRig(colorHex, rodLv);
-  window.__hiRig = 1; let rig; try { rig = createCharacterRig(colorHex, rodLv, false); } finally { window.__hiRig = 0; } rig.block = true; if (L.fi) addFacePlane(rig, L.fi); return rig;
+  if (L.st === 'dwarf') return globalThis.__blockRig ? buildDwarfRig(colorHex, rodLv) : realDwarf(colorHex, rodLv);
+  if (L.st === 'jackal') return globalThis.__blockRig ? buildJackalRig(colorHex, rodLv) : realJackal(colorHex, rodLv);
+  if (L.st === 'ice') return globalThis.__blockRig ? buildIceRig(colorHex, rodLv) : realIce(colorHex, rodLv);
+  globalThis.__hiRig = 1; let rig; try { rig = createCharacterRig(colorHex, rodLv, false); } finally { globalThis.__hiRig = 0; } rig.block = true; if (L.fi) addFacePlane(rig, L.fi); return rig;
 }
 function buildDwarfRig(colorHex, rodLv) {
   const root = new THREE.Group();
@@ -8926,6 +8926,75 @@ function realNpcFix(rig, d, nh, nt) {
     if (p.width === 0.6) { c.visible = false; rig.hairM.material = mat(d.hair, 0.85); }
     else if (p.width === 0.46) { c.visible = false; const b = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), mat(d.beard, 0.9)); b.scale.set(1.25, 0.9, 0.7); b.position.set(0, -0.17, 0.2); rig.headGroup.add(b); } });
   rig.torso.children.slice(nt).forEach(c => { const p = c.geometry && c.geometry.parameters || {}; if (p.width === 0.64) { rig.torso.remove(c); c.position.set(0, -0.04, 0.128); c.scale.set(0.62, 0.92, 1); rig.ti.add(c); } });
+}
+
+// ============ 🧝 v49 : 특수 외형(드워프·자칼·얼음여왕)도 비율 좋은 3D로 ============
+function noC48(m) { m.color.set = () => m.color; m.color.setHex = () => m.color; return m; }
+function rvAdd(p, g, m, x, y, z, sx, sy, sz, rx, ry, rz) { const o = new THREE.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); if (sx) o.scale.set(sx, sy, sz); if (rx || ry || rz) o.rotation.set(rx || 0, ry || 0, rz || 0); o.castShadow = true; p.add(o); return o; }
+function rvParts(r) { const h = r.headGroup.children, t = r.ti.children, aR = r.armRGroup.children[0];
+  return { head: h[0], eyeL: h[1], eyeR: h[2], cap: h[3], visor: h[4], hair: h[5], nose: h[6], earL: h[7], earR: h[8], browL: h[9], browR: h[10], mouth: h[11], whiteL: h[12], whiteR: h[13],
+    chest: t[0], hips: t[1], belt: t[2], buckle: t[3], shL: t[4], shR: t[5], neck: t[6], collar: t[7], arms: [r.armL, aR], legs: [r.legL, r.legR] }; }
+function realDwarf(colorHex, rodLv) {
+  const r = buildRealRig(colorHex, rodLv, 0), P = rvParts(r), M = (c, ro) => mat(c, ro == null ? 0.6 : ro), B = c => new THREE.MeshBasicMaterial({ color: c });
+  const GOLD = M(0xc9a04a, 0.35), DG = M(0x8a6a2a, 0.45), BR = M(0x6b4a32, 0.7), SILV = M(0x9a9aa0, 0.35), WH = M(0xeeeef0, 0.9), CY = B(0x4fe0f0), SK = M(0xe0a87c, 0.6), H = r.headGroup, T = r.ti;
+  r.root.scale.set(1.14, 0.86, 1.14);
+  [P.cap, P.visor].forEach(o => o.visible = false); P.hair.material = M(0xcfcfd4, 0.9); P.head.material = SK; [P.nose, P.earL, P.earR].forEach(o => o.material = M(0xd6966a, 0.6));
+  P.browL.material = P.browR.material = WH; P.browL.scale.set(1.5, 2.2, 2); P.browR.scale.set(1.5, 2.2, 2); P.mouth.visible = false;
+  rvAdd(H, new THREE.SphereGeometry(0.24, 14, 12), WH, 0, -0.31, 0.15, 1.12, 1.2, 0.7); rvAdd(H, new THREE.ConeGeometry(0.12, 0.3, 10), WH, 0, -0.58, 0.17, 1, 1, 0.7, Math.PI);
+  rvAdd(H, new THREE.SphereGeometry(0.09, 10, 8), WH, -0.07, -0.1, 0.27, 1.4, 0.55, 0.7, 0, 0, 0.3); rvAdd(H, new THREE.SphereGeometry(0.09, 10, 8), WH, 0.07, -0.1, 0.27, 1.4, 0.55, 0.7, 0, 0, -0.3);
+  rvAdd(H, new THREE.SphereGeometry(0.31, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), GOLD, 0, 0.12, 0, 1, 0.85, 1); rvAdd(H, new THREE.CylinderGeometry(0.32, 0.32, 0.07, 20), SILV, 0, 0.13, 0);
+  rvAdd(H, new THREE.BoxGeometry(0.06, 0.3, 0.5), DG, 0, 0.3, 0); rvAdd(H, new THREE.SphereGeometry(0.045, 8, 6), CY, 0, 0.17, 0.31); rvAdd(H, new THREE.BoxGeometry(0.05, 0.2, 0.18), SILV, -0.31, 0.02, 0); rvAdd(H, new THREE.BoxGeometry(0.05, 0.2, 0.18), SILV, 0.31, 0.02, 0);
+  rvAdd(T, new THREE.BoxGeometry(0.1, 0.44, 0.02), GOLD, 0, 0.08, 0.16); rvAdd(T, new THREE.CylinderGeometry(0.255, 0.255, 0.05, 16), DG, 0, 0.29, 0, 1, 1, 0.66);
+  P.belt.material = BR; P.belt.scale.set(1.08, 1.6, 0.72); P.buckle.material = GOLD; P.buckle.scale.set(1.6, 1.8, 1); rvAdd(T, new THREE.SphereGeometry(0.025, 8, 6), CY, 0, -0.115, 0.15);
+  const kilt = rvAdd(T, new THREE.CylinderGeometry(0.22, 0.3, 0.3, 16), r.torso.material, 0, -0.33, 0, 1, 1, 0.72); rvAdd(T, new THREE.CylinderGeometry(0.305, 0.305, 0.04, 16), GOLD, 0, -0.47, 0, 1, 1, 0.73);
+  [-1, 1].forEach(s => rvAdd(T, new THREE.BoxGeometry(0.1, 0.12, 0.08), BR, s * 0.18, -0.2, 0.16));
+  P.arms.forEach(a => { rvAdd(a, new THREE.SphereGeometry(0.12, 12, 10), GOLD, 0, 0.32, 0, 1.08, 0.75, 1.05); rvAdd(a, new THREE.SphereGeometry(0.03, 8, 6), CY, 0, 0.35, 0.12); rvAdd(a, new THREE.CylinderGeometry(0.075, 0.07, 0.16, 10), BR, 0, -0.12, 0); rvAdd(a, new THREE.CylinderGeometry(0.078, 0.078, 0.03, 10), GOLD, 0, -0.04, 0); a.children[1].material = SK; a.children[2].material = SK; });
+  P.legs.forEach(L => { L.hp.children[0].material = M(0x4a3526, 0.8); L.kp.children[0].material = M(0x4a3526, 0.8); rvAdd(L.kp, new THREE.CylinderGeometry(0.085, 0.085, 0.18, 10), M(0x6a5a4c, 0.7), 0, -0.3, 0); rvAdd(L.kp, new THREE.BoxGeometry(0.15, 0.05, 0.1), SILV, 0, -0.41, 0.15); L.kp.children[1].material = M(0x5a4a3c, 0.7); });
+  r.dwarf = true; return r;
+}
+function realJackal(colorHex, rodLv) {
+  const r = buildRealRig(colorHex, rodLv, 0), P = rvParts(r), M = (c, ro) => mat(c, ro == null ? 0.75 : ro), B = c => new THREE.MeshBasicMaterial({ color: c });
+  const FUR = noC48(M(0x4a4f5c, 0.85)), DF = M(0x333742, 0.85), GOLD = M(0xd4a935, 0.3), DG = M(0x9a7a22, 0.4), BONE = M(0xd8d0b8, 0.8), BLK = M(0x16181d, 0.4), clothM = mat(colorHex, 0.8), H = r.headGroup, T = r.ti;
+  r.root.scale.set(1.08, 1.04, 1.08);
+  r.torso.material = FUR; P.chest.material = FUR; P.shL.material = P.shR.material = FUR; P.neck.material = FUR; P.collar.visible = false;
+  [P.cap, P.visor, P.hair, P.nose, P.earL, P.earR, P.mouth, P.browL, P.browR].forEach(o => o.visible = false);
+  P.head.material = FUR; P.head.scale.set(0.92, 1, 1); P.whiteL.material = P.whiteR.material = B(0xffd54a); P.eyeL.scale.set(0.35, 1.2, 0.5); P.eyeR.scale.set(0.35, 1.2, 0.5); P.eyeL.material = P.eyeR.material = BLK;
+  rvAdd(H, new THREE.CylinderGeometry(0.08, 0.15, 0.36, 12), FUR, 0, -0.08, 0.36, 1, 1, 0.8, Math.PI / 2); rvAdd(H, new THREE.BoxGeometry(0.16, 0.06, 0.3), DF, 0, -0.17, 0.36);
+  rvAdd(H, new THREE.SphereGeometry(0.055, 10, 8), BLK, 0, -0.04, 0.55); [-1, 1].forEach(s => { rvAdd(H, new THREE.ConeGeometry(0.03, 0.06, 5), BONE, s * 0.05, -0.17, 0.48, 1, 1, 1, Math.PI);
+    rvAdd(H, new THREE.ConeGeometry(0.11, 0.48, 6), DF, s * 0.15, 0.42, -0.04, 1, 1, 0.6, 0, 0, -s * 0.08); rvAdd(H, new THREE.ConeGeometry(0.06, 0.32, 6), M(0x6a5560, 0.8), s * 0.15, 0.4, 0.0, 1, 1, 0.4, 0, 0, -s * 0.08);
+    rvAdd(H, new THREE.BoxGeometry(0.05, 0.36, 0.2), GOLD, s * 0.27, -0.1, -0.02); rvAdd(H, new THREE.BoxGeometry(0.14, 0.03, 0.04), DF, s * 0.1, 0.1, 0.25, 1, 1, 1, 0, 0, s * 0.3); });
+  rvAdd(H, new THREE.BoxGeometry(0.06, 0.28, 0.03), GOLD, 0, 0.16, 0.27); rvAdd(H, new THREE.CylinderGeometry(0.28, 0.28, 0.05, 18), GOLD, 0, 0.22, 0);
+  rvAdd(T, new THREE.CylinderGeometry(0.33, 0.29, 0.07, 18), GOLD, 0, 0.27, 0, 1, 1, 0.7); rvAdd(T, new THREE.CylinderGeometry(0.3, 0.27, 0.05, 18), DG, 0, 0.22, 0, 1, 1, 0.7); rvAdd(T, new THREE.SphereGeometry(0.04, 8, 6), B(0xfff0b0), 0, 0.2, 0.2);
+  [[-0.08, 0.06], [0.08, 0.06]].forEach(([x, y]) => rvAdd(T, new THREE.BoxGeometry(0.13, 0.12, 0.02), DF, x, y, 0.15));
+  P.belt.material = GOLD; P.belt.scale.set(1.08, 2, 0.72); P.buckle.material = DG; P.buckle.scale.set(2, 2.4, 1); P.hips.material = M(0x2a2d36, 0.8);
+  rvAdd(T, new THREE.BoxGeometry(0.2, 0.36, 0.03), BONE, 0, -0.37, 0.15); rvAdd(T, new THREE.BoxGeometry(0.09, 0.34, 0.035), clothM, 0, -0.36, 0.17);
+  P.arms.forEach(a => { a.material = FUR; a.children[0].material = FUR; a.children[1].material = FUR; a.children[2].material = DF; a.children[0].scale.set(1.2, 1, 1.2);
+    rvAdd(a, new THREE.CylinderGeometry(0.085, 0.085, 0.06, 12), GOLD, 0, 0.22, 0); rvAdd(a, new THREE.CylinderGeometry(0.07, 0.065, 0.14, 12), GOLD, 0, -0.14, 0); rvAdd(a, new THREE.SphereGeometry(0.12, 12, 10), GOLD, 0, 0.33, 0, 1.15, 0.7, 1.1);
+    [-0.03, 0, 0.03].forEach(x => rvAdd(a, new THREE.ConeGeometry(0.012, 0.05, 5), BONE, x, -0.37, 0.03, 1, 1, 1, Math.PI)); });
+  r.armRGroup.children[0].material = FUR;
+  P.legs.forEach(L => { L.hp.children[0].material = DF; L.kp.children[0].material = DF; rvAdd(L.kp, new THREE.CylinderGeometry(0.078, 0.078, 0.12, 12), GOLD, 0, -0.02, 0); L.kp.children[1].material = FUR; L.kp.children[2].material = DF;
+    [-0.04, 0, 0.04].forEach(x => rvAdd(L.kp, new THREE.ConeGeometry(0.014, 0.05, 5), BONE, x, -0.43, 0.2, 1, 1, 1, Math.PI / 2)); });
+  r.jackal = true; r.clothM = clothM; return r;
+}
+function realIce(colorHex, rodLv) {
+  const r = buildRealRig(colorHex, rodLv, 0), P = rvParts(r), M = (c, ro) => mat(c, ro == null ? 0.5 : ro), B = (c, op) => { const m = new THREE.MeshBasicMaterial({ color: c }); if (op) { m.transparent = true; m.opacity = op; } return m; }, TR = (c, op) => { const m = mat(c, 0.35); m.transparent = true; m.opacity = op; return m; };
+  const SK = noC48(M(0xf3eaf0)), PALE = noC48(M(0xdbe9f7, 0.45)), HAIR = M(0xdde9f6, 0.7), ICE = B(0x9fd4ff, 0.92), WHI = B(0xffffff, 0.85), H = r.headGroup, T = r.ti;
+  r.root.scale.set(0.95, 1.02, 0.95);
+  r.torso.material = PALE; P.chest.material = PALE; P.shL.material = P.shR.material = PALE; P.neck.material = SK; P.collar.visible = false; P.hips.material = PALE; P.belt.material = M(0x5aa6e0, 0.4); P.buckle.material = ICE;
+  [P.cap, P.visor].forEach(o => o.visible = false); P.head.material = SK; [P.nose, P.earL, P.earR].forEach(o => o.material = M(0xe8d6e0)); P.hair.material = HAIR; P.hair.scale.set(1.08, 0.8, 1.02);
+  P.eyeL.material = P.eyeR.material = M(0x6ab8f0, 0.2); P.browL.material = P.browR.material = M(0xaab6d0); P.mouth.material = M(0xd98aa0);
+  rvAdd(H, new THREE.CylinderGeometry(0.26, 0.34, 1.05, 16), HAIR, 0, -0.48, -0.12, 1, 1, 0.55); [-1, 1].forEach(s => rvAdd(H, new THREE.CylinderGeometry(0.06, 0.04, 0.62, 8), HAIR, s * 0.26, -0.32, 0.12));
+  rvAdd(H, new THREE.SphereGeometry(0.15, 12, 8), HAIR, 0, 0.2, 0.18, 1.5, 0.35, 0.5);
+  rvAdd(H, new THREE.CylinderGeometry(0.3, 0.3, 0.05, 18), ICE, 0, 0.3, 0); [[0, 0.32], [-0.14, 0.22], [0.14, 0.22], [-0.25, 0.15], [0.25, 0.15]].forEach(([x, h], i) => rvAdd(H, new THREE.ConeGeometry(0.045, h, 5), i ? ICE : WHI, x, 0.32 + h / 2, 0.02, 1, 1, 1, 0, 0, -x * 0.6));
+  rvAdd(H, new THREE.OctahedronGeometry(0.05), WHI, 0, 0.26, 0.29);
+  [-1, 1].forEach(s => rvAdd(T, new THREE.SphereGeometry(0.07, 10, 8), ICE, s * 0.09, 0.15, 0.13, 1, 1.1, 0.4)); rvAdd(T, new THREE.OctahedronGeometry(0.045), WHI, 0, 0.06, 0.15);
+  rvAdd(T, new THREE.CylinderGeometry(0.21, 0.42, 0.62, 18, 1, true), TR(0xcfe4f8, 0.9), 0, -0.56, 0, 1, 1, 0.8); rvAdd(T, new THREE.CylinderGeometry(0.3, 0.5, 0.42, 18, 1, true), TR(0xbcdcf6, 0.75), 0, -0.72, -0.02, 1, 1, 0.85);
+  rvAdd(T, new THREE.BoxGeometry(0.12, 0.6, 0.02), TR(0x5aa6e0, 0.85), 0, -0.55, 0.2); rvAdd(T, new THREE.BoxGeometry(0.42, 1.0, 0.02), TR(0xc4def5, 0.6), 0, -0.35, -0.2);
+  [[-0.62, 0.15, 0.25], [0.62, 0.15, -0.25], [-0.78, -0.25, 0.4], [0.78, -0.25, -0.4]].forEach(([x, y, z]) => { rvAdd(T, new THREE.OctahedronGeometry(0.08), ICE, x, y, -0.05, 0.7, 1.8, 0.7, 0, 0, z); });
+  P.arms.forEach((a, i) => { a.material = PALE; a.children[0].material = TR(0xcfe4f8, 0.85); a.children[1].material = SK; a.children[2].material = SK; rvAdd(a, new THREE.CylinderGeometry(0.06, 0.06, 0.04, 10), ICE, 0, -0.24, 0); rvAdd(a, new THREE.BoxGeometry(0.02, 0.7, 0.26), TR(0xbcdcf6, 0.55), (i ? 1 : -1) * 0.09, 0, 0, 1, 1, 1, 0, 0, (i ? 1 : -1) * 0.1); });
+  r.armRGroup.children[0].material = PALE;
+  P.legs.forEach(L => { L.hp.children[0].material = SK; L.kp.children[0].material = SK; L.kp.children[1].material = SK; L.kp.children[2].visible = false; rvAdd(L.kp, new THREE.CylinderGeometry(0.06, 0.06, 0.03, 10), ICE, 0, -0.33, 0); });
+  r.ice = true; return r;
 }
 
 // ==========================================
