@@ -614,7 +614,7 @@ const MQ = (() => {
     hook();
     return {
       emit: (topic, data) => { c.send(base + '/bus', JSON.stringify({ c: cid, d: data })); return Promise.resolve(); },
-      presence: patch => { pend = JSON.stringify(patch); if (!tm) tm = setTimeout(flush, 600); return Promise.resolve(); },
+      presence: patch => { pend = JSON.stringify(patch); if (!tm) tm = setTimeout(flush, 220); return Promise.resolve(); },
       on: (topic, fn) => { busH.push(fn); return () => { const i = busH.indexOf(fn); if (i >= 0) busH.splice(i, 1); }; },
       onPeers: fn => { peerH.push(fn); return () => { const i = peerH.indexOf(fn); if (i >= 0) peerH.splice(i, 1); }; },
       peers: () => peers.values(),
@@ -678,7 +678,7 @@ function broadcastLocalBus(msg) {
   const payload = { ...msg, sender: currentUser.uid, _ts: Date.now() + Math.random() };
   rtSend(payload);
   if (localChannel) { try { localChannel.postMessage(payload); } catch (e) {} }
-  try { localStorage.setItem('fishing_rpg_mp_event', JSON.stringify(payload)); } catch (e) {}
+  if (!localChannel) { try { localStorage.setItem('fishing_rpg_mp_event', JSON.stringify(payload)); } catch (e) {} }
 }
 
 function handleLocalBusMessage(msg) {
@@ -1110,6 +1110,7 @@ async function syncPlayerState(force = false, catchEvent = null) {
     ph,
     bobX: Number(bobWorldPos.x.toFixed(2)),
     bobZ: Number(bobWorldPos.z.toFixed(2)),
+    ss: (() => { try { return spotSit ? 1 : 0; } catch (e) { return 0; } })(),
     rodLv: state.gear.rod,
     ht: (state.house && state.house.tier) || 0,
     emo: myEmote ? myEmote.id : '',
@@ -2650,7 +2651,7 @@ function pressAction() {
   if (ph === 'idle') {
     ph = 'charge';
     power = 0;
-    pd = 1;
+    pd = 1; globalThis.__chT = performance.now();
     playerRotY = 0;
   } else if (ph === 'wait') {
     if (isActiveStyle()) doJerk(); else if (leading && leadT < 0.55) leadT = 0; else cancelLine();
@@ -2712,7 +2713,7 @@ function cycleStyle() {
 function releaseAction() {
   held = false;
   if (scr === 'play' && ph === 'charge') {
-    castPow = Math.max(0.15, power); lastCastPower = power; castPerfect = power >= 0.78 && power <= 0.95; if (castPerfect) castPow = 1.0; else if (power > 0.95) castPow = 0.85;
+    castPow = Math.max(0.15, power); lastCastPower = power; castPerfect = power >= 0.78 && power <= 0.95; if (castPerfect) castPow = 1.0; else if (power > 0.95) castPow = 0.92;
     ph = 'fly';
     tfly = 0;
     const tipWorld = new THREE.Vector3();
@@ -2781,13 +2782,16 @@ function releaseAllKeys() {
 window.addEventListener('blur', releaseAllKeys);
 window.addEventListener('pagehide', releaseAllKeys);
 document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAllKeys(); });
-window.addEventListener('contextmenu', releaseAllKeys);
+window.addEventListener('contextmenu', e => { const t = e.target; if (IS_MOBILE || (t && t.closest && t.closest('#act-btn,.ctrl-btn,#joystick-zone,#joy-base,canvas'))) { e.preventDefault(); return; } releaseAllKeys(); });
 window.addEventListener('keyup', e => { if (e.key === 'Meta' || e.key === 'OS' || e.key === 'Alt') releaseAllKeys(); });
 window.addEventListener('keydown', e => { if ((e.metaKey || e.altKey) && e.key !== 'Meta' && e.key !== 'Alt') releaseAllKeys(); }, true);
 
 const actBtn = document.getElementById('act-btn');
-actBtn.addEventListener('pointerdown', e => { e.preventDefault(); try { actBtn.setPointerCapture(e.pointerId); } catch (_) { } pressAction(); });
-['pointerup', 'pointercancel'].forEach(ev => actBtn.addEventListener(ev, () => { if (held) releaseAction(); }));
+actBtn.addEventListener('pointerdown', e => { e.preventDefault(); actBtn._pid = e.pointerId; try { actBtn.setPointerCapture(e.pointerId); } catch (_) { } pressAction(); });
+actBtn.addEventListener('pointerup', () => { if (held) releaseAction(); });
+actBtn.addEventListener('pointercancel', () => { if (held && !(scr === 'play' && ph === 'charge')) releaseAction(); });
+window.addEventListener('touchend', e => { if (held && scr === 'play' && ph === 'charge' && (!e.touches || !Array.from(e.touches).some(t => t.target === actBtn || actBtn.contains(t.target)))) releaseAction(); }, { passive: true });
+window.addEventListener('pointerup', e => { if (held && scr === 'play' && ph === 'charge' && e.pointerType !== 'mouse' && e.pointerId === actBtn._pid) releaseAction(); });
 actBtn.style.touchAction = 'none'; actBtn.style.webkitTouchCallout = 'none'; actBtn.style.webkitUserSelect = 'none'; actBtn.addEventListener('contextmenu', e => e.preventDefault());
 
 document.getElementById('interact-hint').onclick = () => pressAction();
@@ -3031,12 +3035,13 @@ function updatePeersAndLabels() {
     pm.rig.root.visible = true;
     pm.rig.torso.material.color.set(p.avatarColor || '#2e8b57');
     const targetY = scr === 'town' ? 0 : (S[spot].kind === 'boat' ? 1.1 : 1.4);
-    pm.rig.root.position.lerp(new THREE.Vector3(p.x || 0, targetY + (p.jy || 0), p.z || 0), 0.25);
-    pm.rig.root.rotation.y = p.rotY || 0;
+    let _pw = false; try { _pw = psPose(p, pm, targetY); } catch (e) { pm.rig.root.position.set(p.x || 0, targetY, p.z || 0); }
+    pm.rig._ss = !!(p.ss && scr === 'play');
 
     // 앉기 포즈 적용
     pm.rig._sh = (p.seated && CAMPFIRE_SEATS[p.seatIdx]) ? CAMPFIRE_SEATS[p.seatIdx].h : 0.6;
-    applyCharacterPose(pm.rig, Boolean(p.seated), false, p.ph || 'idle', (p.emo && EMOTES[p.emo] && (!EMOTES[p.emo].dur || (Date.now() - (p.emoT || 0)) / 1000 < EMOTES[p.emo].dur)) ? { id: p.emo, t: Math.max(0, (Date.now() - (p.emoT || 0)) / 1000) } : null);
+    const _wp0 = walkPhase; walkPhase = pm._wph || 0;
+    try { applyCharacterPose(pm.rig, Boolean(p.seated), _pw, p.ph || 'idle', (p.emo && EMOTES[p.emo] && (!EMOTES[p.emo].dur || (Date.now() - (p.emoT || 0)) / 1000 < EMOTES[p.emo].dur)) ? { id: p.emo, t: Math.max(0, (Date.now() - (p.emoT || 0)) / 1000) } : null); } finally { walkPhase = _wp0; }
 
     // 원격 찌 표시
     if (scr === 'play' && ['fly', 'wait', 'bite', 'reel'].includes(p.ph)) {
@@ -3101,7 +3106,7 @@ function applyCharacterPose(rig, isSeated, isWalking, phase, emo) {
     rig.rodGroup.visible = (scr === 'play');
 
     if (phase === 'charge') rig.armRGroup.rotation.x = -0.8 - power * 0.6;
-    else if (phase === 'reel') rig.armRGroup.rotation.x = -0.35 + Math.sin(elapsed * 18) * 0.12;
+    else if (phase === 'reel') rig.armRGroup.rotation.x = -0.35 + Math.sin(elapsed * 9) * 0.035;
     else rig.armRGroup.rotation.x = 0;
   }
   if (emo && (!isSeated || (EMOTES[emo.id] && EMOTES[emo.id].seat))) applyEmote(rig, emo);
@@ -3940,14 +3945,14 @@ function animate(ts) {
     const maxTension = 100 + (lineLv - 1) * 18;
 
     if (ph === 'charge') {
-      power += pd * 0.85 * dt;
-      if (power >= 1) { power = 1; pd = -1; }
+      { const n = performance.now(), rd = Math.min(0.25, Math.max(0, (n - (globalThis.__chT || n)) / 1000)); globalThis.__chT = n; power += pd * 0.85 * Math.max(dt, rd); }
+      if (power >= 1) { power = 1; pd = 0; }
       else if (power <= 0.05) { power = 0.05; pd = 1; }
       fHud.style.display = 'flex';
       chargeWrap.style.display = 'block';
       gradeLine.style.display = 'none';
       reelWrap.style.display = 'none';
-      reelWarn.textContent = '💪 떼면 찌를 던집니다!';
+      reelWarn.textContent = power >= 1 ? '🔥 최대 힘! (빨간 구간에서 떼면 🎯완벽)' : '💪 떼면 찌를 던집니다!';
       document.getElementById('charge-val').textContent = Math.round(power * 100) + '% · ≈' + Math.round(castReachFor(powToCast(power))) + 'm';
       document.getElementById('charge-fill').style.width = (power * 100) + '%';
       document.getElementById('charge-fill').style.background = (power >= 0.78 && power <= 0.95) ? '#ff5252' : '#ffd54f';
@@ -6176,7 +6181,7 @@ pressAction = function () { if (V17.act) return; _pa17(); };
 // ---------- 현실적인 캐스팅 ----------
 const FLY = { dur: 0.55, apex: 3.6 };
 const CAST_T = { float: [6, 18], lure: [8, 27], egi: [8, 23], surf: [16, 52] };
-function powToCast(power) { return power >= 0.78 && power <= 0.95 ? 1.0 : power > 0.95 ? 0.85 : Math.max(0.15, power); }
+function powToCast(power) { return power >= 0.78 && power <= 0.95 ? 1.0 : power > 0.95 ? 0.92 : Math.max(0.15, power); }
 function castReachFor(pow, wind = true) {
   const t = CAST_T[curStyle()] || CAST_T.float, rod = 1 + (state.gear.rod - 1) * 0.05;
   const wx = !wind ? 1 : ENV.weather === 'storm' ? 0.8 : ENV.weather === 'rain' ? 0.92 : 1;
@@ -8255,9 +8260,9 @@ function sitSet(on) {
 }
 { const _acp = applyCharacterPose;
   applyCharacterPose = function (rig, isSeated, isWalking, phase, emo) {
-    if (rig === myRig && spotSit && scr === 'play' && !isSeated && phase !== 'result') {
+    if ((rig === myRig ? spotSit : rig._ss) && scr === 'play' && !isSeated && phase !== 'result') {
       _acp(rig, true, false, phase, emo); rig._sh = 0.55; rig.rodGroup.visible = true;
-      if (phase === 'charge') rig.armRGroup.rotation.x = -0.8 - power * 0.6; else if (phase === 'reel') rig.armRGroup.rotation.x = -0.8 + Math.sin(elapsed * 18) * 0.12; else rig.armRGroup.rotation.x = -1.0;
+      if (phase === 'charge') rig.armRGroup.rotation.x = -0.8 - power * 0.6; else if (phase === 'reel') rig.armRGroup.rotation.x = -0.8 + Math.sin(elapsed * 9) * 0.035; else rig.armRGroup.rotation.x = -1.0;
       return;
     }
     return _acp(rig, isSeated, isWalking, phase, emo);
@@ -8752,14 +8757,14 @@ let _hrMark = 0;
   applyCharacterPose = function (rig, isSeated, isWalking, phase, emo) {
     _acp47(rig, isSeated, isWalking, phase, emo);
     try {
-      if (scr !== 'play') return; if (rig._pp !== phase) { const pv = rig._pp; rig._pp = phase; rig._pt0 = elapsed; rig._lostSaid = 0; rig._lost = ((pv === 'reel' || pv === 'bite') && phase === 'idle') ? elapsed : 0; }
+      if (scr !== 'play') return; if (rig === myRig ? spotSit : rig._ss) isSeated = true; if (rig._pp !== phase) { const pv = rig._pp; rig._pp = phase; rig._pt0 = elapsed; rig._lostSaid = 0; rig._lost = ((pv === 'reel' || pv === 'bite') && phase === 'idle') ? elapsed : 0; }
       if (emo && EMOTES[emo.id]) return; const t = elapsed - (rig._pt0 || 0), me = rig === myRig;
       if (phase === 'idle' && rig._lost && elapsed - rig._lost < 1.9) { const k = Math.sin(Math.min(1, (elapsed - rig._lost) / 1.9) * Math.PI); rig.headGroup.rotation.x = 0.5 * k; rig.armRGroup.rotation.x = 0.25 * k; rig.armL.rotation.x = 0.25 * k; if (!isSeated) rig.torso.rotation.x = 0.13 * k; if (me && !rig._lostSaid) { rig._lostSaid = 1; try { const u = currentUser && currentUser.uid; if (u && mp.peers[u]) { mp.peers[u].localBubble = '아… 놓쳤다 😢'; mp.peers[u].localBubbleUntil = Date.now() + 2500; } } catch (e) { } } return; }
       if (phase === 'charge') { if (!isSeated) rig.torso.rotation.x = -0.14 * (me ? power : 0.6); rig.headGroup.rotation.x = -0.08; }
       else if (phase === 'fly') { const k = Math.min(1, t / 0.5); rig.armRGroup.rotation.x = -2.2 + k * 1.95; if (!isSeated) rig.torso.rotation.x = 0.2 * Math.sin(k * Math.PI); }
       else if (phase === 'wait') { rig.headGroup.rotation.x = 0.14; rig.torso.rotation.z = Math.sin(elapsed * 0.9) * 0.03; rig.armRGroup.rotation.x = -0.25 + Math.sin(elapsed * 1.3) * 0.03; const y = t % 28; if (t > 16 && y > 22 && y < 25.4) { const k = Math.sin((y - 22) / 3.4 * Math.PI); rig.armL.rotation.x = -2.5 * k; rig.headGroup.rotation.x = 0.14 - 0.4 * k; } }
       else if (phase === 'bite') { const k = Math.min(1, t / 0.28); rig.armRGroup.rotation.x = -0.4 - 1.4 * Math.sin(k * Math.PI * 0.5); if (!isSeated) rig.torso.rotation.x = -0.16 * (1 - k * 0.5); rig.headGroup.rotation.x = -0.12; }
-      else if (phase === 'reel') { rig.armL.rotation.x = -1.15 + Math.sin(elapsed * 14) * 0.5; rig.armL.rotation.z = 0.1; if (!isSeated) { rig.torso.rotation.x = -(me ? Math.min(1, ten / 100) * 0.24 : 0.09) - 0.04; rig.legL.rotation.x = 0.16; rig.legR.rotation.x = -0.16; } }
+      else if (phase === 'reel') { const w = elapsed * (me ? 7.5 + Math.min(1, ten / 100) * 3.5 : 8); rig.armL.rotation.x = -1.0 + Math.sin(w) * 0.11; rig.armL.rotation.z = 0.16 + Math.cos(w) * 0.07; rig.armL.rotation.y = 0; if (!isSeated) { rig.torso.rotation.x = -(me ? Math.min(1, ten / 100) * 0.24 : 0.09) - 0.04; rig.legL.rotation.x = 0.16; rig.legR.rotation.x = -0.16; } }
     } catch (e) { }
   };
 }
@@ -9237,6 +9242,314 @@ NPCS.forEach(n => { try { n.rig.root.userData.char = true; } catch (e) { } }); t
 playersGroup.userData.noDtx = true;
 setTimeout(() => { try { realize(townGroup); realize(interiorGroup); } catch (e) { console.warn('dtx', e); } }, 300);
 { const _bsw53 = buildSpotWorld; buildSpotWorld = function () { const r = _bsw53.apply(this, arguments); try { realize(spotGroup); } catch (e) { } return r; }; }
+
+// ============ 🌐 v54 : 멀티 부드럽게 · 남의 낚시 잘 보이게 · 입장 위치 알림 · ☁️ 아이디/비번 계정 ============
+// ---- 다른 플레이어 위치 보간(버퍼 지연 재생) ----
+const PSM = {};
+const angW = a => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
+function psPush(uid, d, st) {
+  const now = performance.now(), loc = (d.scr || '') + '|' + (d.scr === 'play' ? d.spot : '') + '|' + (d.room || '');
+  let s = PSM[uid]; if (!s) s = PSM[uid] = { buf: [], st: null, iv: 260, dly: 340, loc, snap: true };
+  if (st != null && st === s.st) return; s.st = st;
+  if (s.loc !== loc) { s.buf = []; s.loc = loc; s.snap = true; }
+  const smp = { t: now, x: +d.x || 0, z: +d.z || 0, r: +d.rotY || 0, jy: +d.jy || 0 }, b = s.buf, L = b[b.length - 1];
+  if (L) {
+    const g = now - L.t;
+    if (g < 700) { s.iv += (Math.max(60, g) - s.iv) * 0.25; s.dly = Math.max(150, Math.min(520, s.iv * 1.45 + 50)); }
+    else if (Math.hypot(smp.x - L.x, smp.z - L.z) > 0.05) b.push({ t: now - Math.min(s.iv, 300), x: L.x, z: L.z, r: L.r, jy: L.jy });
+  }
+  b.push(smp); while (b.length > 16) b.shift();
+}
+function psSample(s, now) {
+  const b = s.buf; if (!b.length) return null; const rt = now - s.dly;
+  if (rt <= b[0].t) return b[0];
+  let i = b.length - 1; while (i > 0 && b[i].t > rt) i--;
+  const A = b[i];
+  if (i === b.length - 1) {
+    const P = b[i - 1];
+    if (P && A.t > P.t && A.t - P.t < 700) { const e = Math.min(rt - A.t, 150) / (A.t - P.t); return { x: A.x + (A.x - P.x) * e, z: A.z + (A.z - P.z) * e, r: A.r, jy: A.jy }; }
+    return A;
+  }
+  const B = b[i + 1], u = (rt - A.t) / Math.max(1, B.t - A.t);
+  return { x: A.x + (B.x - A.x) * u, z: A.z + (B.z - A.z) * u, r: A.r + angW(B.r - A.r) * u, jy: A.jy + (B.jy - A.jy) * u };
+}
+function psPose(p, pm, ty) {
+  const now = performance.now(), R = pm.rig.root, s = PSM[p.uid];
+  const dt = Math.min(0.1, Math.max(0.001, (now - (pm._lt || now - 16)) / 1000)); pm._lt = now;
+  let q = s && psSample(s, now); if (!q) q = { x: +p.x || 0, z: +p.z || 0, r: +p.rotY || 0, jy: +p.jy || 0 };
+  if (pm._sx == null || (s && s.snap) || Math.hypot(q.x - pm._sx, q.z - pm._sz) > 8) { pm._sx = q.x; pm._sz = q.z; pm._sr = q.r; pm._spd = 0; if (s) s.snap = false; }
+  const k = 1 - Math.exp(-dt * 16), ox = pm._sx, oz = pm._sz;
+  pm._sx += (q.x - pm._sx) * k; pm._sz += (q.z - pm._sz) * k; pm._sr += angW(q.r - pm._sr) * Math.min(1, dt * 12);
+  const v = Math.hypot(pm._sx - ox, pm._sz - oz) / dt; pm._spd = (pm._spd || 0) + (Math.min(v, 14) - (pm._spd || 0)) * Math.min(1, dt * 8);
+  R.position.set(pm._sx, ty + q.jy, pm._sz); R.rotation.y = pm._sr;
+  const w = pm._spd > 0.7 && !p.seated && !p.ss;
+  if (w) pm._wph = (pm._wph || 0) + dt * 11 * Math.max(0.7, Math.min(1.6, pm._spd / 7.2));
+  return w;
+}
+// ---- 다른 사람 찌·낚싯줄 (밤·안개에도 잘 보이게, 내 찌와 색 구분) ----
+function mkPeerBob() {
+  const g = new THREE.Group(), k = IS_MOBILE ? 2.1 : 1.7, B = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c, fog: false }, o || {}));
+  const top = new THREE.Mesh(new THREE.SphereGeometry(0.24 * k, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), B(0xff5722));
+  const bot = new THREE.Mesh(new THREE.SphereGeometry(0.24 * k, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), B(0xf5f5f5));
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * k, 0.03 * k, 0.55 * k, 6), B(0xffeb3b)); ant.position.y = 0.32 * k;
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.12 * k, 10, 8), B(0x00e5ff)); tip.position.y = 0.62 * k;
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.24 * k, 10, 8), B(0x00e5ff, { transparent: true, opacity: 0.4, depthWrite: false })); glow.position.copy(tip.position);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.5 * k, 0.62 * k, 28), B(0xffffff, { transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04;
+  g.add(top, bot, ant, tip, glow, ring); g.userData = { ring, glow, tip, k }; g.visible = false; return g;
+}
+function mkPeerLine() {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(16 * 3), 3));
+  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, fog: false })); l.frustumCulled = false; l.visible = false; return l;
+}
+const _v54a = new THREE.Vector3(), _v54b = new THREE.Vector3(), _c54 = new THREE.Color();
+function peerFishTick() {
+  const now = performance.now(), t = elapsed, wy = (scr === 'play' && spotWaterMesh) ? spotWaterMesh.position.y : 0;
+  for (const uid in peerMeshes) {
+    const pm = peerMeshes[uid], p = mp.peers[uid];
+    if (!pm._pb) { if (pm.bobber) playersGroup.remove(pm.bobber); pm.bobber = mkPeerBob(); playersGroup.add(pm.bobber); pm._line = mkPeerLine(); playersGroup.add(pm._line); pm._pb = 1; continue; }
+    const dt = Math.min(0.1, Math.max(0.001, (now - (pm._blt || now - 16)) / 1000)); pm._blt = now;
+    const B = pm.bobber, U = B.userData, L = pm._line;
+    // 앉아서 낚시하는 사람 의자
+    if (pm.rig._ss && pm.rig.root.visible) { if (!pm._stool) { try { pm._stool = (typeof sitStool !== 'undefined' && sitStool) ? sitStool.clone() : null; } catch (e) { pm._stool = null; } if (!pm._stool) { pm._stool = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.5, 10), mat(0x8d6e63, 0.8)); } playersGroup.add(pm._stool); } pm._stool.visible = true; pm._stool.position.set(pm.rig.root.position.x, pm.rig.root.position.y, pm.rig.root.position.z); }
+    else if (pm._stool) pm._stool.visible = false;
+    const show = !!(B.visible && p && pm.rig.root.visible);
+    if (!show) { L.visible = false; B.visible = false; pm._bvis = false; continue; }
+    const tgt = _v54a.set(+p.bobX || 0, wy, +p.bobZ || 8);
+    try { pm.rig.root.updateWorldMatrix(true, true); pm.rig.rodTip.getWorldPosition(_v54b); } catch (e) { _v54b.copy(pm.rig.root.position).add(new THREE.Vector3(0, 2.2, 1)); }
+    if (!pm._bvis) { pm._bvis = true; pm._bf = 0; pm._bs = _v54b.clone(); pm._bp = pm._bs.clone(); }
+    if (pm._bf < 1) { pm._bf = Math.min(1, pm._bf + dt / 0.55); const u = pm._bf; pm._bp.lerpVectors(pm._bs, tgt, u); pm._bp.y += Math.sin(u * Math.PI) * 3.2 * (1 - u * 0.2); }
+    else { pm._bp.x += (tgt.x - pm._bp.x) * Math.min(1, dt * 5); pm._bp.z += (tgt.z - pm._bp.z) * Math.min(1, dt * 5); pm._bp.y = wy; }
+    const ph2 = p.ph || 'wait', bite = ph2 === 'bite', reel = ph2 === 'reel';
+    let yo = 0; if (pm._bf >= 1) yo = bite ? -0.2 + Math.sin(t * 40) * 0.08 : reel ? -0.08 + Math.sin(t * 24) * 0.06 : Math.sin(t * 4 + uid.length) * 0.06;
+    B.position.set(pm._bp.x, pm._bp.y + yo, pm._bp.z);
+    const cd = camera.position.distanceTo(B.position); B.scale.setScalar(Math.max(1, Math.min(2.4, cd / 20)));
+    const col = /^#[0-9a-f]{6}$/i.test(p.avatarColor || '') ? p.avatarColor : '#00e5ff';
+    if (U.col !== col) { U.col = col; U.tip.material.color.set(col); U.glow.material.color.set(col); }
+    { const r = U.ring, q = (t * (bite ? 5 : 1.4)) % 1; r.visible = pm._bf >= 1; r.scale.setScalar(1 + q * (bite ? 1.6 : 0.8)); r.material.opacity = (1 - q) * (bite ? 1 : 0.75); r.material.color.setHex(bite ? 0xff5252 : 0xffffff); U.glow.material.opacity = bite ? 0.35 + Math.abs(Math.sin(t * 14)) * 0.5 : 0.35; }
+    // 낚싯줄 (처짐 → 릴링 때 팽팽)
+    const pa = L.geometry.attributes.position, A = _v54b, E = B.position, dist = A.distanceTo(E), sag = pm._bf < 1 ? 0 : reel || bite ? dist * 0.008 : dist * 0.05;
+    for (let i = 0; i < 16; i++) { const u = i / 15; pa.setXYZ(i, A.x + (E.x - A.x) * u, A.y + (E.y - A.y) * u - Math.sin(u * Math.PI) * sag, A.z + (E.z - A.z) * u); }
+    pa.needsUpdate = true; L.visible = true;
+  }
+}
+{ const _u54 = updatePeersAndLabels; updatePeersAndLabels = function () { const r = _u54.apply(this, arguments); try { peerFishTick(); } catch (e) { } return r; }; }
+{ const _rp54 = removePeerMesh; removePeerMesh = function (uid) { try { const pm = peerMeshes[uid]; if (pm) { if (pm._line) playersGroup.remove(pm._line); if (pm._stool) playersGroup.remove(pm._stool); } } catch (e) { } delete PSM[uid]; return _rp54.apply(this, arguments); }; }
+{ const _ss54 = sitSet; sitSet = function () { const r = _ss54.apply(this, arguments); try { syncPlayerState(true); } catch (e) { } return r; }; }
+// 탭이 가려져도(다른 앱 잠깐 볼 때) 내 상태를 계속 알려서 사라지지 않게
+setInterval(() => { try { if (mp.roomId && document.hidden) syncPlayerState(true); } catch (e) { } }, 3000);
+// ---- 위치 이름 · 입장/이동 알림 ----
+function peerPlace(p) {
+  if (!p) return '?'; if (p.scr === 'play') return '🎣 ' + ((S[p.spot] && S[p.spot].name) || '낚시터');
+  const r = p.room || ''; if (!r) return p.seated ? '🔥 마을 광장 (모닥불)' : '🏘️ 마을 광장';
+  if (r.startsWith('myhouse')) return '🏠 집'; if (r === 'secretbase') return '🛖 비밀기지'; if (r === 'bar') return '🍺 파도 위의 술집';
+  const b = TOWN_BUILDINGS.find(q => q.id === r); return b ? `${b.icon} ${b.name.replace(/\s*\(.*\)/, '')}` : '🏘️ 마을';
+}
+const placeKey = p => p ? (p.scr === 'play' ? 'p' + p.spot : 't') : '';
+const JN = {};
+function joinNote(prev, d) {
+  const nick = d.nickname || '친구', now = Date.now();
+  let txt = null;
+  if (!prev) txt = `👋 ${nick}님 접속 · 📍 ${peerPlace(d)}`;
+  else if (placeKey(prev) !== placeKey(d) && now - (JN[d.uid] || 0) > 5000) txt = `📍 ${nick}님 → ${peerPlace(d)}`;
+  if (!txt) return; JN[d.uid] = now; say(txt);
+  try { mp.feedLogs.unshift({ text: txt, ts: now }); if (mp.feedLogs.length > 5) mp.feedLogs.pop(); } catch (e) { }
+}
+{ const _h54 = handleLocalBusMessage;
+  handleLocalBusMessage = function (msg) {
+    let ok = false, prev = null, st = null, lv = null;
+    try {
+      const mine = currentUser && currentUser.uid;
+      if (msg && mp.roomId && msg.roomId === mp.roomId && msg.sender !== mine) {
+        if (msg.type === 'SYNC_PLAYER' && msg.data && msg.data.uid && msg.data.uid !== mine) { ok = true; prev = mp.peers[msg.data.uid] || null; st = msg.data.updatedAt; }
+        else if (msg.type === 'LEAVE_PLAYER' && mp.peers[msg.uid]) lv = mp.peers[msg.uid];
+      }
+    } catch (e) { }
+    const r = _h54.apply(this, arguments);
+    try {
+      if (ok) { psPush(msg.data.uid, msg.data, st); joinNote(prev, msg.data); }
+      if (lv) { delete PSM[lv.uid]; say(`👋 ${lv.nickname || '친구'}님이 나갔어요`); }
+    } catch (e) { }
+    return r;
+  };
+}
+// 내가 들어간 방에 이미 있는 사람들 위치 한 번에 알려주기
+{ const _jm54 = joinMultiplayerRoom;
+  joinMultiplayerRoom = async function () {
+    const r = await _jm54.apply(this, arguments);
+    try { if (r) setTimeout(() => { const me = currentUser && currentUser.uid, ps = Object.values(mp.peers).filter(p => p && p.uid !== me && p.nickname); if (ps.length) say('👥 ' + ps.map(p => `${p.nickname}: ${peerPlace(p)}`).join(' · ')); }, 2600); } catch (e) { }
+    return r;
+  };
+}
+
+// ---- ☁️ 아이디·비밀번호 계정 (PC·폰 어디서든 이어하기) ----
+const ACCK = 'fishAcc', ACC_URLS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'], ACC_BASE = 'fishrpg_bro/acct1/';
+let ACC = null; try { ACC = JSON.parse(localStorage.getItem(ACCK) || 'null'); } catch (e) { }
+const accSt = { dirty: false, busy: false, last: 0, msg: '' };
+try { accSt.last = +localStorage.getItem('fishAccSync') || 0; } catch (e) { }
+const b64e = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hexU = u8 => Array.from(u8, b => b.toString(16).padStart(2, '0')).join('');
+const u8s = s => { const b = new TextEncoder().encode(s), o = new Uint8Array(2 + b.length); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; };
+function mqPkt(h, parts) { let n = 0; parts.forEach(p => n += p.length); const v = []; let x = n; do { let d = x % 128; x = Math.floor(x / 128); if (x > 0) d |= 128; v.push(d); } while (x > 0); const o = new Uint8Array(1 + v.length + n); o[0] = h; o.set(v, 1); let i = 1 + v.length; parts.forEach(p => { o.set(p, i); i += p.length; }); return o; }
+function mqSession(url, fn, ms) {
+  return new Promise((res, rej) => {
+    let ws, done = false, buf = new Uint8Array(0), pid = 1; const acks = {}, subs = {}, msgH = [];
+    const fin = (e, v) => { if (done) return; done = true; clearTimeout(to); try { if (ws.readyState === 1) ws.send(new Uint8Array([0xE0, 0])); ws.close(); } catch (x) { } e ? rej(e) : res(v); };
+    const to = setTimeout(() => fin(new Error('timeout')), ms || 9000);
+    try { ws = new WebSocket(url, 'mqtt'); } catch (e) { return fin(e); }
+    ws.binaryType = 'arraybuffer'; ws.onerror = () => fin(new Error('ws')); ws.onclose = () => fin(new Error('closed'));
+    ws.onopen = () => ws.send(mqPkt(0x10, [u8s('MQTT'), new Uint8Array([4, 2, 0, 30]), u8s('a' + Math.random().toString(36).slice(2, 12))]));
+    const api = {
+      sub: tp => new Promise(r => { const id = pid++; subs[id] = r; ws.send(mqPkt(0x82, [new Uint8Array([id >> 8, id & 255]), u8s(tp), new Uint8Array([0])])); }),
+      pub: (tp, s) => new Promise(r => { const id = pid++; acks[id] = r; ws.send(mqPkt(0x33, [u8s(tp), new Uint8Array([id >> 8, id & 255]), new TextEncoder().encode(s)])); }),
+      onMsg: f => msgH.push(f)
+    };
+    ws.onmessage = ev => {
+      const n = new Uint8Array(ev.data), m = new Uint8Array(buf.length + n.length); m.set(buf); m.set(n, buf.length); buf = m;
+      while (buf.length >= 2) {
+        let i = 1, mul = 1, len = 0, d; do { if (i >= buf.length) return; d = buf[i++]; len += (d & 127) * mul; mul *= 128; } while (d & 128);
+        if (buf.length < i + len) return;
+        const h = buf[0], body = buf.slice(i, i + len), ty = h >> 4; buf = buf.slice(i + len);
+        if (ty === 2) { if (body[1] !== 0) return fin(new Error('refused')); Promise.resolve().then(() => fn(api)).then(v => fin(null, v), e => fin(e)); }
+        else if (ty === 9) { const id = (body[0] << 8) | body[1]; if (subs[id]) { subs[id](); delete subs[id]; } }
+        else if (ty === 4) { const id = (body[0] << 8) | body[1]; if (acks[id]) { acks[id](); delete acks[id]; } }
+        else if (ty === 3) { const tl = (body[0] << 8) | body[1], tp = new TextDecoder().decode(body.subarray(2, 2 + tl)); let o = 2 + tl; if ((h >> 1) & 3) o += 2; const pl = new TextDecoder().decode(body.subarray(o)); msgH.forEach(f => f(tp, pl)); }
+      }
+    };
+  });
+}
+// 한 서버에서 여러 토픽의 저장된(retained) 값 읽기 → {토픽: 값} / 연결 실패면 null
+function accGet(url, topics) {
+  return mqSession(url, api => new Promise(r => { const got = {}; api.onMsg((tp, pl) => { if (pl) got[tp] = pl; }); Promise.all(topics.map(tp => api.sub(tp))).then(() => setTimeout(() => r(got), 1800)); }), 10000).catch(() => null);
+}
+function accPut(url, items) { return mqSession(url, api => Promise.all(items.map(([tp, s]) => api.pub(tp, s))).then(() => true), 20000).catch(() => false); }
+async function accDerive(id, pw) {
+  const te = new TextEncoder(), nid = String(id).trim().toLowerCase();
+  const base = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: te.encode('fishrpg-acc1|' + nid), iterations: 120000, hash: 'SHA-256' }, base, 512));
+  const idh = hexU(new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode('fishrpg-id1|' + nid)))).slice(0, 32);
+  const tag = hexU(bits.slice(32)), ver = hexU(new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode('v|' + tag)))).slice(0, 24);
+  return { id: nid, k: b64e(bits.slice(0, 32)), t: tag.slice(0, 40), idh, ver };
+}
+const accTopics = a => ({ d: ACC_BASE + 'd/' + a.t, i: ACC_BASE + 'i/' + a.idh });
+async function zipU8(u8, de) { const S2 = de ? DecompressionStream : CompressionStream; return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new S2('gzip'))).arrayBuffer()); }
+async function accSeal(a, obj) {
+  const key = await crypto.subtle.importKey('raw', b64d(a.k), 'AES-GCM', false, ['encrypt']);
+  let data = new TextEncoder().encode(JSON.stringify(obj)), z = 0;
+  if (typeof CompressionStream !== 'undefined') { try { data = await zipU8(data, false); z = 1; } catch (e) { } }
+  const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data));
+  return JSON.stringify({ v: 1, z, at: obj.at, iv: b64e(iv), d: b64e(ct) });
+}
+async function accOpen(a, s) {
+  const o = JSON.parse(s), key = await crypto.subtle.importKey('raw', b64d(a.k), 'AES-GCM', false, ['decrypt']);
+  let pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(o.iv) }, key, b64d(o.d)));
+  if (o.z) { if (typeof DecompressionStream === 'undefined') throw new Error('old-browser'); pt = await zipU8(pt, true); }
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+// 모든 서버에서 읽어서 가장 최신 저장본 고르기
+async function accFetch(a) {
+  const T = accTopics(a), rs = await Promise.all(ACC_URLS.map(u => accGet(u, [T.d, T.i])));
+  const out = { reach: 0, claim: null, claimOk: false, data: null, at: 0, err: '' };
+  for (const g of rs) {
+    if (!g) continue; out.reach++;
+    if (g[T.i]) { try { const c = JSON.parse(g[T.i]); out.claim = c; if (c.ver === a.ver) out.claimOk = true; } catch (e) { } }
+    if (g[T.d]) { try { const o = await accOpen(a, g[T.d]); if (o && o.state && (o.at || 0) > out.at) { out.data = o; out.at = o.at || 0; } } catch (e) { out.err = e && e.message === 'old-browser' ? '이 브라우저는 압축 해제를 지원하지 않아요 (최신 Chrome/Safari 필요)' : out.err; } }
+  }
+  return out;
+}
+const localAt = () => { try { return +localStorage.getItem('fishAccAt') || 0; } catch (e) { return 0; } };
+async function accUpload(a, quiet) {
+  if (!a || accSt.busy) return false; accSt.busy = true;
+  try {
+    const at = Date.now(), T = accTopics(a), payload = await accSeal(a, { app: 'fishing-rpg', v: 1, at, nick: state.nickname || '', state });
+    const items = [[T.d, payload], [T.i, JSON.stringify({ ver: a.ver, at })]];
+    const ok = (await Promise.all(ACC_URLS.map(u => accPut(u, items)))).filter(Boolean).length;
+    if (ok) { accSt.dirty = false; accSt.last = at; try { localStorage.setItem('fishAccSync', String(at)); localStorage.setItem('fishAccAt', String(at)); } catch (e) { } if (!quiet) say(`☁️ 클라우드 저장 완료 (${ok}/${ACC_URLS.length} 서버 · ${Math.round(payload.length / 1024)}KB)`); }
+    else if (!quiet) say('⚠️ 클라우드 서버에 연결하지 못했어요. 잠시 후 다시 해주세요');
+    return !!ok;
+  } catch (e) { if (!quiet) say('⚠️ 클라우드 저장 실패: ' + ((e && e.message) || e)); return false; } finally { accSt.busy = false; }
+}
+function accApply(o) {
+  try {
+    const st = o.state; if (!st || typeof st !== 'object' || !st.gear || st.gold == null) { say('⚠️ 저장 데이터가 올바르지 않아요'); return; }
+    Object.keys(state).forEach(k => delete state[k]); Object.assign(state, st);
+    localStorage.setItem('fishingRpgSave', JSON.stringify(state)); localStorage.setItem('fishAccAt', String(o.at || Date.now())); localStorage.setItem('fishAccSync', String(o.at || Date.now()));
+    say('✅ 클라우드 데이터를 불러왔어요! 잠시 후 새로고침해요'); setTimeout(() => location.reload(), 1200);
+  } catch (e) { say('⚠️ 불러오기 실패'); }
+}
+const accSum = st => st ? `Lv.${(st.gr && st.gr.lv) || 1} · 💰${(st.gold || 0).toLocaleString()}G · 🐟${st.totalCaught || 0}마리` : '-';
+const fmtAt = t => { if (!t) return '없음'; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+// 저장할 때마다 '바뀜' 표시 → 60초마다 클라우드 자동 저장
+{ const _sg54 = saveGame; saveGame = function () { const r = _sg54.apply(this, arguments); try { localStorage.setItem('fishAccAt', String(Date.now())); accSt.dirty = true; } catch (e) { } return r; }; }
+setInterval(() => { if (ACC && accSt.dirty && !accSt.busy && navigator.onLine !== false) accUpload(ACC, true); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && ACC && accSt.dirty) accUpload(ACC, true); });
+
+function accPanel() {
+  const o = mkOv('acc-ov'), btn = 'width:100%;padding:12px;margin-top:8px;border:0;border-radius:12px;font-weight:900;font-size:15px;color:#111;cursor:pointer';
+  const box = document.createElement('div'); box.style.cssText = 'background:#0b1e2b;border:2px solid #4fc3f7;border-radius:16px;padding:16px;width:min(94vw,420px);max-height:92vh;overflow:auto;color:#fff';
+  o.innerHTML = ''; o.appendChild(box);
+  const msgEl = document.createElement('div'); msgEl.style.cssText = 'font-size:13px;min-height:18px;margin-top:10px;color:#a5d6a7;white-space:pre-line';
+  const msg = (t, bad) => { msgEl.textContent = t; msgEl.style.color = bad ? '#ff8a80' : '#a5d6a7'; };
+  const mkB = (label, bg, fn) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = btn + ';background:' + bg; b.onclick = fn; return b; };
+  const head = document.createElement('div'); head.innerHTML = '<div style="font-weight:900;font-size:17px">☁️ 계정 — PC·폰 어디서든 이어하기</div>'; box.appendChild(head);
+  const body = document.createElement('div'); box.appendChild(body);
+  const render = () => {
+    body.innerHTML = '';
+    if (ACC) {
+      const info = document.createElement('div'); info.style.cssText = 'margin-top:10px;background:#12303f;border-radius:12px;padding:10px;font-size:13.5px;line-height:1.6';
+      info.textContent = `🔑 로그인됨: ${ACC.id}\n☁️ 마지막 클라우드 저장: ${fmtAt(accSt.last)}\n📱 이 기기 데이터: ${accSum(state)}`; info.style.whiteSpace = 'pre-line'; body.appendChild(info);
+      body.appendChild(mkB('☁️ 지금 클라우드에 저장', '#81c784', async () => { msg('저장 중…'); const ok = await accUpload(ACC, true); msg(ok ? '✅ 저장했어요! 다른 기기에서 같은 아이디·비번으로 로그인하면 이어서 할 수 있어요' : '⚠️ 서버 연결 실패 — 잠시 후 다시 눌러주세요', !ok); render(); }));
+      body.appendChild(mkB('📥 클라우드에서 불러오기', '#ffd54f', async () => { msg('불러오는 중…'); const r = await accFetch(ACC); if (!r.reach) return msg('⚠️ 서버에 연결하지 못했어요', true); if (!r.data) return msg(r.err || '클라우드에 저장된 데이터가 없어요. 먼저 [지금 저장]을 눌러주세요', true); showChoice(r); }));
+      body.appendChild(mkB('🚪 이 기기에서 로그아웃', '#90a4ae', () => { ACC = null; try { localStorage.removeItem(ACCK); } catch (e) { } msg('로그아웃했어요 (이 기기의 게임 데이터는 그대로예요)'); render(); }));
+    } else {
+      const f = document.createElement('div'); f.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:8px';
+      const inp = (ph, type) => { const i = document.createElement('input'); i.placeholder = ph; i.type = type; i.autocomplete = type === 'password' ? 'current-password' : 'username'; i.style.cssText = 'padding:12px;border-radius:10px;border:2px solid #4fc3f7;font-size:16px;background:#fff;color:#111'; ['keydown', 'keyup'].forEach(ev => i.addEventListener(ev, e => e.stopPropagation())); return i; };
+      const idI = inp('아이디 (영문·숫자·한글 2~20자)', 'text'), pwI = inp('비밀번호 (4자 이상)', 'password');
+      f.appendChild(idI); f.appendChild(pwI); body.appendChild(f);
+      body.appendChild(mkB('🔑 로그인 / 새 계정 만들기', '#4fc3f7', async () => {
+        const id = idI.value.trim(), pw = pwI.value;
+        if (!/^[a-zA-Z0-9_가-힣]{2,20}$/.test(id)) return msg('아이디는 영문·숫자·한글·_ 2~20자로 해주세요', true);
+        if (pw.length < 4) return msg('비밀번호는 4자 이상으로 해주세요', true);
+        if (!(window.crypto && crypto.subtle)) return msg('이 브라우저에서는 암호화 기능을 쓸 수 없어요 (https 주소로 열어주세요)', true);
+        msg('🔐 확인 중… (몇 초 걸려요)');
+        let a; try { a = await accDerive(id, pw); } catch (e) { return msg('⚠️ 암호화 준비 실패', true); }
+        const r = await accFetch(a);
+        if (!r.reach) return msg('⚠️ 서버에 연결하지 못했어요. 인터넷 확인 후 다시 해주세요', true);
+        if (r.claim && !r.claimOk && !r.data) return msg('❌ 비밀번호가 틀렸어요 (이미 있는 아이디예요)', true);
+        ACC = a; try { localStorage.setItem(ACCK, JSON.stringify(a)); } catch (e) { }
+        if (r.data) { showChoice(r); return; }
+        msg('✨ 새 계정을 만드는 중…'); const ok = await accUpload(a, true);
+        msg(ok ? `✅ 새 계정 '${a.id}' 완성! 지금 데이터를 클라우드에 저장했어요.\n다른 기기에서 같은 아이디·비번으로 로그인하면 이어서 해요.` : '⚠️ 저장 실패 — 로그인은 됐으니 [지금 클라우드에 저장]을 다시 눌러주세요', !ok); render();
+      }));
+    }
+    const note = document.createElement('div'); note.style.cssText = 'font-size:11.5px;opacity:.72;margin-top:12px;line-height:1.55';
+    note.textContent = '• 비밀번호는 어디에도 저장·전송되지 않고, 게임 데이터는 비밀번호로 암호화해서 올려요.\n• 비밀번호를 잊으면 복구할 수 없어요.\n• 로그인해 두면 60초마다 자동으로 클라우드에 저장돼요.\n• 무료 공용 서버를 쓰기 때문에 드물게 지워질 수 있어요 — 가끔 💾 백업 코드도 남겨두세요.'; note.style.whiteSpace = 'pre-line';
+    body.appendChild(note); body.appendChild(msgEl);
+    body.appendChild(mkB('닫기', '#455a64;color:#fff', () => o.remove()));
+  };
+  const showChoice = r => {
+    body.innerHTML = '';
+    const c = document.createElement('div'); c.style.cssText = 'margin-top:10px;font-size:13.5px;line-height:1.6;white-space:pre-line;background:#12303f;border-radius:12px;padding:10px';
+    c.textContent = `☁️ 클라우드: ${accSum(r.data.state)}\n    (${fmtAt(r.at)} 저장${r.data.nick ? ' · ' + r.data.nick : ''})\n📱 이 기기: ${accSum(state)}\n    (${fmtAt(localAt())} 저장)`; body.appendChild(c);
+    body.appendChild(mkB('📥 클라우드 데이터로 이어하기', '#ffd54f', () => accApply(r.data)));
+    body.appendChild(mkB('📱 이 기기 데이터를 클라우드에 올리기', '#81c784', async () => { msg('저장 중…'); const ok = await accUpload(ACC, true); msg(ok ? '✅ 이 기기 데이터로 클라우드를 덮어썼어요' : '⚠️ 저장 실패', !ok); if (ok) render(); }));
+    body.appendChild(msgEl); msg(r.at > localAt() ? '💡 클라우드 쪽이 더 최근이에요' : '💡 이 기기 쪽이 더 최근이에요');
+    body.appendChild(mkB('취소', '#455a64;color:#fff', () => render()));
+  };
+  render();
+}
+// 시작할 때: 다른 기기에서 더 최근에 저장했으면 알려주기
+if (ACC) setTimeout(async () => {
+  try {
+    const r = await accFetch(ACC); if (!r.data || r.at <= localAt() + 3000) return;
+    const bar = document.createElement('div'); bar.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:99996;background:#0b1e2b;border:2px solid #ffd54f;border-radius:14px;padding:10px 12px;color:#fff;font-size:13px;width:min(92vw,380px);box-shadow:0 6px 20px #0008';
+    bar.innerHTML = `<div style="font-weight:900;margin-bottom:6px">☁️ 다른 기기에서 더 최근에 저장했어요</div><div style="opacity:.85;margin-bottom:8px">${esc41(accSum(r.data.state))} · ${fmtAt(r.at)}</div><div style="display:flex;gap:8px"><button id="acb-y" style="flex:1;padding:10px;border:0;border-radius:10px;background:#ffd54f;font-weight:900">📥 이어하기</button><button id="acb-n" style="flex:1;padding:10px;border:0;border-radius:10px;background:#455a64;color:#fff;font-weight:900">나중에</button></div>`;
+    document.body.appendChild(bar); bar.querySelector('#acb-y').onclick = () => { bar.remove(); accApply(r.data); }; bar.querySelector('#acb-n').onclick = () => bar.remove();
+  } catch (e) { }
+}, 3500);
+// 설정·백업 화면에 계정 버튼 추가
+{ const _sp54 = settingsPanel; settingsPanel = function () { const r = _sp54.apply(this, arguments); try { const o = document.getElementById('set-ov'), box = o && o.firstElementChild; if (box) { const b = document.createElement('button'); b.textContent = ACC ? `☁️ 계정: ${ACC.id} (클라우드 저장)` : '☁️ 아이디·비번 계정 (PC·폰 이어하기)'; b.style.cssText = 'width:100%;margin:10px 0 2px;padding:12px;border:0;border-radius:12px;background:#4fc3f7;font-weight:900;font-size:14.5px;color:#111;cursor:pointer'; b.onclick = () => { o.remove(); accPanel(); }; box.insertBefore(b, box.children[1] || null); } } catch (e) { } return r; }; }
+{ const _bp54 = backupPanel; backupPanel = function () { const r = _bp54.apply(this, arguments); try { const o = document.getElementById('bk-ov'), box = o && o.firstElementChild; if (box) { const b = document.createElement('button'); b.textContent = '☁️ 아이디·비번으로 클라우드 저장'; b.style.cssText = 'width:100%;padding:12px;margin-bottom:8px;border:0;border-radius:12px;background:#4fc3f7;font-weight:900;font-size:15px;color:#111;cursor:pointer'; b.onclick = () => { o.remove(); accPanel(); }; box.insertBefore(b, box.children[2] || null); } } catch (e) { } return r; }; }
 
 // ==========================================
 // 16. 초기 실행
