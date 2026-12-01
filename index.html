@@ -3991,7 +3991,7 @@ function animate(ts) {
       reelWrap.style.display = 'flex';
       { const G = GRADES[cur.grade]; gradeLine.style.display = 'block'; gradeLine.style.color = G.c;
         gradeLine.style.textShadow = cur.grade >= 3 ? `0 0 10px ${G.c}` : 'none';
-        gradeLine.textContent = `${'★'.repeat(cur.grade + 1)}${'☆'.repeat(5 - cur.grade)}  ${G.ic} ${G.n}${cur.boss ? ' · 👹 주인' : ''}`; }
+        gradeLine.textContent = `${'★'.repeat(cur.grade + 1)}${'☆'.repeat(Math.max(0, 6 - cur.grade))}  ${G.ic} ${G.n}${cur.boss ? ' · 👹 주인' : ''}`; }
 
       const pw = cur.f[4] * (cur.dm || 1);
       tpull -= dt;
@@ -5517,14 +5517,14 @@ CEPH.push('꼴뚜기', '낙지', '흰오징어', '대왕문어', '창오징어',
 PRED.push('다금바리', '돗돔', '황다랑어', '대방어', '방어', '백상아리', '청새치', '갯장어', '귀상어', '강준치', '끄리', '황쏘가리', '곤들매기', '철갑 부시리', '황금 감성돔', '전설의 참다랑어', '대왕 눈다랑어');
 BOTTOM.push('성대', '홍어', '노랑가오리', '꼼치');
 function starTargets(i) {
-  const out = [[], [], [], [], [], []];
+  const out = [[], [], [], [], [], [], []];
   S[i].fish.forEach(f => { const lo = calcGrade(f, f[1]), hi = calcGrade(f, Math.round(f[2] * 1.15)); for (let k = lo; k <= hi; k++) out[k].push(f); });
   return out;
 }
 function starDetails(s) {
   const i = S.indexOf(s); if (s.secret && (state.aff[s.secret] || 0) < SECRET_AFF) return '';
-  const T = starTargets(i), cols = ['#b0bec5', '#81c784', '#4fc3f7', '#ffb74d', '#ff5252', '#e040fb'];
-  return `<details style="margin:4px 0"><summary style="cursor:pointer;color:#ffe082;font-size:12px">⭐ 별(★1~6)별 대상어종 보기</summary>${T.map((a, k) => `<div style="font-size:11.5px;color:${cols[k]};margin-top:2px">${'★'.repeat(k + 1)} ${a.length ? a.map(f => known(i, f[0]) || f[4] < 4 ? f[0] : '???').join(' · ') : '-'}</div>`).join('')}</details>`;
+  const T = starTargets(i), cols = ['#b0bec5', '#81c784', '#4fc3f7', '#ffb74d', '#ff5252', '#e040fb', '#ffd700'];
+  return `<details style="margin:4px 0"><summary style="cursor:pointer;color:#ffe082;font-size:12px">⭐ 별(★1~7)별 대상어종 보기</summary>${T.map((a, k) => `<div style="font-size:11.5px;color:${cols[k]};margin-top:2px">${'★'.repeat(k + 1)} ${a.length ? a.map(f => known(i, f[0]) || f[4] < 4 ? f[0] : '???').join(' · ') : '-'}</div>`).join('')}</details>`;
 }
 
 // ==========================================
@@ -8398,6 +8398,17 @@ const shareBtn = document.createElement('button'); shareBtn.id = 'share-btn'; sh
 shareBtn.style.cssText = 'margin-top:10px;padding:10px 18px;border:0;border-radius:12px;background:#ffd54f;color:#222;font-weight:900;font-size:15px;touch-action:manipulation;pointer-events:auto';
 ['click', 'pointerdown', 'touchstart'].forEach(ev => shareBtn.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'click') shareCatch(); }));
 { const rp = document.getElementById('res-price'); if (rp && rp.parentNode) rp.parentNode.appendChild(shareBtn); }
+// ============ 🔱 별 7개 : 대양의 입질 ============
+GRADES.push({ n: '대양의 입질', ic: '🔱', c: '#ffd700', win: 0.5, dm: 2.35 });
+{ const _cg = calcGrade;
+  calcGrade = function (f, cm) { const g = _cg(f, cm); if (g === 5 && f[3] <= 1 && f[4] >= 3 && cm >= f[1] + (f[2] - f[1]) * 0.92) return 6; return g; }; }
+{ const _ocp = onCatchPrice; onCatchPrice = function (c) { const p = _ocp(c); return (c && c.grade === 6) ? Math.round(p * 1.6) : p; }; }
+{ const _ft42 = feelTick;
+  feelTick = function (dt) {
+    _ft42(dt);
+    try { if (ph === 'result' && res && cur && cur.grade === 6 && !res._ann) { res._ann = 1; say('🔱 별 7개!! 대양의 입질 — 판매가 1.6배!'); if (mp.roomId) shareCatch(); } } catch (e) { }
+  };
+}
 // ==========================================
 // 16. 초기 실행
 // ==========================================
