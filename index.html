@@ -9183,6 +9183,61 @@ function mdlTick(dt) {
 { const _bar52 = buildAnimeRig; buildAnimeRig = function (colorHex, rodLv, look) { const L = animeLook(look || state.look); const rig = _bar52(colorHex, rodLv, L.st === 'soldier' ? Object.assign({}, L, { st: 'block' }) : look); if (L.st === 'soldier') attachRealModel(rig); return rig; }; }
 if (animeLook(state.look).st === 'soldier') setTimeout(() => { try { rebuildMyRig(); } catch (e) { } }, 50);
 
+// ============ 🏘️ v53 : 건물·지형 사실감 — 재질별 디테일 텍스처(나무결·돌·회벽·잔디·모래·지붕) ============
+const DTX = { base: {}, rep: {} };
+function dtxCanvas(kind) {
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); const R = () => Math.random();
+  const img = g.createImageData(N, N), d = img.data, put = (i, v) => { d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; };
+  // 부드러운 값 노이즈
+  const grid = (s) => { const G = []; for (let y = 0; y <= s; y++) { G.push([]); for (let x = 0; x <= s; x++) G[y].push(R()); } for (let x = 0; x <= s; x++) G[s][x] = G[0][x]; for (let y = 0; y <= s; y++) G[y][s] = G[y][0]; return (u, v) => { u = ((u % 1) + 1) % 1; v = ((v % 1) + 1) % 1; const X = u * s, Y = v * s, x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), a = G[y0][x0], b = G[y0][x0 + 1], e = G[y0 + 1][x0], f = G[y0 + 1][x0 + 1]; return (a + (b - a) * sx) * (1 - sy) + (e + (f - e) * sx) * sy; }; };
+  const n1 = grid(4), n2 = grid(16), n3 = grid(48);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = x / N, v = y / N, i = (y * N + x) * 4; let val;
+    if (kind === 'wood') { const plank = Math.floor(v * 4), pv = (v * 4) % 1, seam = pv < 0.035 || pv > 0.975 ? 0.55 : 1, grain = Math.sin((u * 18 + n2(u, v) * 3 + plank * 7.3) * 3.1) * 0.5 + 0.5; val = (0.78 + grain * 0.12 + n3(u, v) * 0.08 + (plank % 2) * 0.04) * seam; }
+    else if (kind === 'stone') { val = 0.7 + n1(u, v) * 0.15 + n2(u, v) * 0.12 + n3(u, v) * 0.08; const ck = Math.abs(n2(u * 1.3, v * 1.3) - 0.5) < 0.012 ? 0.75 : 1; val *= ck; }
+    else if (kind === 'plaster') { val = 0.86 + n2(u, v) * 0.07 + n3(u, v) * 0.06 + (R() - 0.5) * 0.04 - (n1(u, v) > 0.72 ? 0.05 : 0); }
+    else if (kind === 'grass') { val = 0.66 + n1(u, v) * 0.18 + n3(u, v) * 0.14 + (R() - 0.5) * 0.12; }
+    else if (kind === 'sand') { val = 0.84 + n1(u, v) * 0.08 + n3(u, v) * 0.05 + (R() - 0.5) * 0.09; }
+    else if (kind === 'roof') { const row = Math.floor(v * 8), rv = (v * 8) % 1, off = (row % 2) * 0.5, cu = ((u * 6 + off) % 1); const edge = rv > 0.86 ? 0.6 : 1, side = cu < 0.05 ? 0.78 : 1; val = (0.8 + n3(u, v) * 0.12 + (1 - rv) * 0.08) * edge * side; }
+    else { val = 0.85 + n2(u, v) * 0.08 + n3(u, v) * 0.07; }
+    put(i, Math.max(0, Math.min(255, val * 255)));
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+function dtxTex(kind, rx, ry) {
+  if (!DTX.base[kind]) { const t = new THREE.CanvasTexture(dtxCanvas(kind)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; try { t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); } catch (e) { } DTX.base[kind] = t; }
+  const k = kind + '|' + rx + '|' + ry; if (!DTX.rep[k]) { const t = DTX.base[kind].clone(); t.repeat.set(rx, ry); t.needsUpdate = true; DTX.rep[k] = t; } return DTX.rep[k];
+}
+const _dc = new THREE.Color(), _dh = {};
+function dtxKind(m, size) {
+  _dc.copy(m.color); _dc.getHSL(_dh); const h = _dh.h * 360, s = _dh.s, l = _dh.l, flat = size.y < Math.max(size.x, size.z) * 0.08, big = Math.max(size.x, size.z) > 6;
+  if (flat && big) { if (h > 60 && h < 170 && s > 0.15) return 'grass'; if (h >= 20 && h <= 60 && l > 0.5) return 'sand'; if (s < 0.15) return 'stone'; if (h >= 15 && h < 50) return 'wood'; return 'sand'; }
+  if (h > 60 && h < 170 && s > 0.2) return 'grass';
+  if (h >= 12 && h <= 45 && s > 0.2 && l < 0.62) return 'wood';
+  if (s < 0.14) return l < 0.45 ? 'stone' : 'plaster';
+  if (h >= 30 && h <= 60 && l >= 0.62) return 'plaster';
+  return 'paint';
+}
+const _bs = new THREE.Vector3(), _bb = new THREE.Box3(), _ws = new THREE.Vector3();
+function realize(root) {
+  if (!root) return; const stack = [root];
+  while (stack.length) { const o = stack.pop(); if (o.userData && (o.userData.char || o.userData.noDtx)) continue; if (o === spotWaterMesh || (typeof townWaterMesh !== 'undefined' && o === townWaterMesh)) continue;
+    if (o.isMesh && o.material && !Array.isArray(o.material) && o.material.isMeshStandardMaterial && !o.material.map && !o.material.transparent && !o.material.userData.dtx && o.geometry) {
+      const m = o.material; const em = m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.05; if (!em) {
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); _bb.copy(o.geometry.boundingBox); _bb.getSize(_bs); o.getWorldScale(_ws); _bs.multiply(_ws);
+        let kind = dtxKind(m, _bs); const gt = o.geometry.type; if ((gt === 'ConeGeometry' || gt === 'CylinderGeometry' && o.geometry.parameters && o.geometry.parameters.radiusTop < 0.05) && kind !== 'grass') kind = 'roof'; if (gt === 'ConeGeometry' && _bs.y < Math.max(_bs.x, _bs.z) * 0.35) kind = 'paint'; if (kind !== 'paint' || Math.max(_bs.x, _bs.y, _bs.z) > 0.6) {
+          const den = kind === 'grass' || kind === 'sand' ? 0.6 : kind === 'wood' ? 0.9 : kind === 'roof' ? 0.8 : 0.5, mx = Math.max(_bs.x, _bs.z), rx = Math.max(1, Math.round(mx * den)), ry = Math.max(1, Math.round(Math.max(_bs.y, mx * 0.3) * den));
+          m.map = dtxTex(kind, Math.min(rx, 80), Math.min(ry, 80)); if (kind === 'wood') m.roughness = Math.max(m.roughness, 0.8); if (kind === 'stone') m.roughness = 0.92; m.userData.dtx = 1; m.needsUpdate = true;
+        }
+      } }
+    for (let i = 0; i < o.children.length; i++) stack.push(o.children[i]); }
+}
+{ const _brr53 = buildRealRig; buildRealRig = function () { const r = _brr53.apply(this, arguments); r.root.userData.char = true; return r; }; }
+NPCS.forEach(n => { try { n.rig.root.userData.char = true; } catch (e) { } }); try { myRig.root.userData.char = true; } catch (e) { }
+playersGroup.userData.noDtx = true;
+setTimeout(() => { try { realize(townGroup); realize(interiorGroup); } catch (e) { console.warn('dtx', e); } }, 300);
+{ const _bsw53 = buildSpotWorld; buildSpotWorld = function () { const r = _bsw53.apply(this, arguments); try { realize(spotGroup); } catch (e) { } return r; }; }
+
 // ==========================================
 // 16. 초기 실행
 // ==========================================
