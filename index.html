@@ -1739,8 +1739,8 @@ function buildSpotWorld(spotIdx) {
 
   // 먼 산/섬 배경
   for (let i = -3; i <= 3; i++) {
-    const island = new THREE.Mesh(new THREE.ConeGeometry(9 + Math.abs(i) * 2, 7 + (i % 2) * 3, 7), mat(0x5f8275, 0.9));
-    island.position.set(i * 22, 2.5, 68);
+    const island = new THREE.Mesh(new THREE.ConeGeometry((9 + Math.abs(i) * 2) * 2.3, (7 + (i % 2) * 3) * 2.5, 7), mat(0x55786b, 0.9));
+    island.position.set(i * 50, 7, 155); island.userData.isl = 1;
     spotGroup.add(island);
   }
 
@@ -3212,7 +3212,7 @@ function updateEnvironment(dt){
     let t=`${ph2.ic} ${ph2.n} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} · ${W.ic} ${W.n}`;
     t+=` · 🌊 ${tideName()}`;{const B=getBuff();if(B.name)t+=`<br>${B.name} ${Math.ceil(B.left)}초`;if(ENV.frenzy>0)t+=`<br><span style="color:#ff8a65">🐟 떼 입질 ${Math.ceil(ENV.frenzy)}초 · 콤보 ${ENV.combo}</span>`;}
     if(scr==='play'){const E=envBonus(),tg=[];{const bs=BOSSES.find(b=>b.spot===spot);if(bs&&bossAvail(bs))tg.push('👹주인 출몰');}if(E.rare>1.05)tg.push('대물↑');if(E.bite<0.95)tg.push('입질↑');if(E.diff>1.05)tg.push('난이도↑');if(ENV.dayl<0.55)tg.push('💡집어등');if(tg.length)t+=`<br><span style="color:#ffe082">${tg.join(' · ')}</span>`;}
-    if(scr==='play'){const sx=STYLES[curStyle()];t+=`<br>${sx.ic} ${sx.n} <span style="color:#9ec0cf">(F 변경)</span>`;if(onBoat){const r=Math.max(0,Math.ceil((boatUntil-Date.now())/1000));t+=`<br>🚢 승선시간 ${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`;}}
+    if(scr==='play'){const sx=STYLES[curStyle()];t+=`<br>${sx.ic} ${sx.n} <span style="color:#9ec0cf">(F 변경)</span>`;if(onBoat){const r=Math.max(0,Math.ceil((boatUntil-Date.now())/1000));t+=r>86400?'<br>🚢 내 배 · 시간 무제한':`<br>🚢 승선시간 ${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`;}}
     envBadge.innerHTML=t+'<br><span style="color:#9ec0cf;font-size:11px">탭하면 입질/미끼/보스 안내</span>';}
 }
 
@@ -6180,7 +6180,7 @@ pressAction = function () { if (V17.act) return; _pa17(); };
 
 // ---------- 현실적인 캐스팅 ----------
 const FLY = { dur: 0.55, apex: 3.6 };
-const CAST_T = { float: [6, 18], lure: [8, 27], egi: [8, 23], surf: [16, 52] };
+const CAST_T = { float: [6, 18], lure: [8, 22], egi: [8, 20], surf: [14, 38] };
 function powToCast(power) { return power >= 0.78 && power <= 0.95 ? 1.0 : power > 0.95 ? 0.92 : Math.max(0.15, power); }
 function castReachFor(pow, wind = true) {
   const t = CAST_T[curStyle()] || CAST_T.float, rod = 1 + (state.gear.rod - 1) * 0.05;
@@ -7948,7 +7948,7 @@ function rivSceneTick() {
   const play = scr === 'play', slot = Math.floor(Date.now() / 1800000), nowS = Date.now() / 1000;
   RIV.forEach((r, i) => {
     const V = RVR[i], here = play && rivSpotAt(i, slot) === spot; V.rig.root.visible = here; if (!here) { V.bob.visible = false; return; }
-    const px = RVX[i], py = playerPos.y || 1.4, pz = playerPos.z + 0.2; V.rig.root.position.set(px, py, pz); V.rig.root.rotation.y = 0;
+    const px = RVX[i], py = S[spot].kind === 'boat' ? 1.1 + (spotBoatGroup ? spotBoatGroup.position.y : 0) : 1.4, pz = -1.0; V.rig.root.position.set(px, py, pz); V.rig.root.rotation.y = 0;
     const T = 17, t = (nowS + i * 5.3) % T, cyc = Math.floor((nowS + i * 5.3) / T), bp = V.bob.position; let ph = 'idle', emo = null;
     if (V.cyc !== cyc) { V.cyc = cyc; const q = mulb(cyc * 17 + i * 101 + slot), f = S[spot].fish; V.ok = q() < 0.72; const fq = f[Math.floor(q() * f.length)]; V.fish = { n: fq[0], cm: Math.round(fq[1] + (fq[2] - fq[1]) * Math.pow(q(), 1.6)) }; }
     if (t < 2) V.bob.visible = false;
@@ -9631,6 +9631,108 @@ calcGrade = function (f, cm) { let g = 0; while (g < 6 && cm >= GBAND[g + 1]) g+
     return r;
   };
 }
+
+// ============ 🚢 v56 : 내 배에 형제 태우기 · 먼 찌 잘 보이게 · 먼바다 배경 ============
+// ---- 먼 산 뒤까지 바다가 이어지게 ----
+{ const _bsw56 = buildSpotWorld;
+  buildSpotWorld = function () {
+    const r = _bsw56.apply(this, arguments);
+    try {
+      if (spotWaterMesh && !spotWaterMesh.userData.far) {
+        const m = new THREE.MeshStandardMaterial({ color: spotWaterMesh.material.color.clone(), roughness: 0.15, metalness: 0.3 });
+        const far = new THREE.Mesh(new THREE.PlaneGeometry(900, 280), m); far.rotation.x = -Math.PI / 2; far.position.set(0, -0.03, 90 + 140); far.userData.noDtx = true;
+        spotWaterMesh.add(far); spotWaterMesh.userData.far = far;
+      }
+    } catch (e) { }
+    return r;
+  };
+}
+// ---- 멀리 던진 찌: 카메라가 찌 쪽으로 살짝 당겨 보고(망원), 찌도 거리만큼 크게 ----
+const CAM56 = { k: 0 };
+const camBase56 = () => IS_MOBILE ? Math.min(82, 58 + Math.max(0, 1 - camera.aspect) * 50) : 52;
+function cam56(dt) {
+  const act = scr === 'play' && !inInterior && bobberMesh && bobberMesh.visible && (ph === 'wait' || ph === 'bite' || ph === 'fly' || ph === 'reel');
+  const dz = act ? Math.hypot(bobWorldPos.x - playerPos.x, bobWorldPos.z - playerPos.z) : 0;
+  const tgt = act ? Math.max(0, Math.min(1, (dz - 16) / 36)) : 0;
+  CAM56.k += (tgt - CAM56.k) * Math.min(1, dt * 2.2);
+  const k = CAM56.k, fov = camBase56() * (1 - 0.32 * k);
+  if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  if (k > 0.003) { const look = new THREE.Vector3(playerPos.x * 0.5, 1.1, Math.min(18, bobWorldPos.z * 0.55)); look.lerp(new THREE.Vector3(bobWorldPos.x, 0.25, bobWorldPos.z), 0.5 * k); camera.lookAt(look); }
+  if (bobberMesh) { const d = camera.position.distanceTo(bobberMesh.position); const sc = act ? Math.max(1, Math.min(2.2, d / 24)) : 1; if (Math.abs(bobberMesh.scale.x - sc) > 0.01) bobberMesh.scale.setScalar(sc); }
+}
+{ const _ct56 = contentTick; contentTick = function () { const r = _ct56.apply(this, arguments); try { cam56(lastDt56()); } catch (e) { } return r; }; }
+let _lt56 = performance.now(); function lastDt56() { const n = performance.now(), d = Math.min(0.1, (n - _lt56) / 1000); _lt56 = n; return d; }
+
+// ---- 🚢 내 배에 형제 태우기 (승선 초대) ----
+const BGU = { owner: '', nick: '', spot: -1, until: 0, riding: false };
+const guestOk = i => BGU.spot === i && Date.now() < BGU.until;
+{ const _sl56 = spotLock; spotLock = function (i) { if (guestOk(i)) return ''; return _sl56.apply(this, arguments); }; }
+{ const _lb56 = leaveBoat; leaveBoat = function () { if (BGU.riding) { BGU.riding = false; onBoat = false; return; } return _lb56.apply(this, arguments); }; }
+{ const _es56 = enterSpot;
+  enterSpot = function (i) {
+    const s2 = S[i];
+    if (guestOk(i) && s2 && s2.kind === 'boat' && !(ownBoat() && (state.ship.lv || 0) >= (s2.far || 0))) {
+      if (onBoat && scr === 'play' && spot === i) return;
+      if (ENV.weather === 'storm') { say('⛈️ 풍랑주의보! 오늘은 출항 못 해요'); return; }
+      try { if (isModalOpen()) closeModal(); } catch (e) { }
+      try { if (inInterior) exitInterior(); } catch (e) { }
+      leaveBoat(); enterSpotRaw(i); boatUntil = BGU.until; onBoat = true; BGU.riding = true; boatWarned = false;
+      say(`🚢 ${BGU.nick}님의 배에 탔어요! 승선권 없이 ${Math.ceil((BGU.until - Date.now()) / 60000)}분 동안 함께 낚시해요`);
+      try { syncPlayerState(true); } catch (e) { }
+      return;
+    }
+    return _es56.apply(this, arguments);
+  };
+}
+function boatInvite() {
+  if (!mp.roomId) { say('👥 방에 들어가 있어야 형제를 초대할 수 있어요'); return; }
+  if (!ownBoat()) { say('🚢 내 배가 있어야 초대할 수 있어요 (선장에게서 구입)'); return; }
+  if (!(scr === 'play' && onBoat && S[spot].kind === 'boat')) { say('🚢 내 배를 타고 선상 낚시터에 나가 있을 때 초대할 수 있어요'); return; }
+  const until = Date.now() + 60 * 60000, nm = (SHIP[state.ship.lv] || SHIP[1]).n;
+  sendSpecial(`§SB|inv|${currentUser.uid}|${encodeURIComponent(state.nickname || '선장')}|${spot}|${until}|${encodeURIComponent(nm)}`);
+  say(`📣 형제들에게 승선 초대를 보냈어요! (${S[spot].name} · 1시간)`);
+}
+function sbBar(nick, nm, sp, until, owner) {
+  let bar = document.getElementById('sb-bar'); if (bar) bar.remove();
+  bar = document.createElement('div'); bar.id = 'sb-bar'; bar.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:99996;background:#0b1e2b;border:2px solid #4fc3f7;border-radius:14px;padding:10px 12px;color:#fff;font-size:13px;width:min(92vw,380px);box-shadow:0 6px 20px #0008';
+  const t = document.createElement('div'); t.style.cssText = 'font-weight:900;margin-bottom:4px'; t.textContent = `🚢 ${nick}님이 배에 태워준대요!`;
+  const d = document.createElement('div'); d.style.cssText = 'opacity:.85;margin-bottom:8px'; d.textContent = `${nm} · 📍 ${(S[sp] && S[sp].name) || '선상'} · 승선권 필요 없음`;
+  const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px';
+  const y = document.createElement('button'); y.textContent = '⛵ 탑승하기'; y.style.cssText = 'flex:1;padding:10px;border:0;border-radius:10px;background:#4fc3f7;font-weight:900;color:#111';
+  const n = document.createElement('button'); n.textContent = '나중에'; n.style.cssText = 'flex:1;padding:10px;border:0;border-radius:10px;background:#455a64;color:#fff;font-weight:900';
+  y.onclick = () => {
+    if (Date.now() > until) { say('⌛ 초대가 만료됐어요'); bar.remove(); return; }
+    if (scr === 'play' && (ph === 'bite' || ph === 'reel' || ph === 'charge' || ph === 'fly')) { say('🎣 낚시 중이에요 — 끝나고 다시 눌러주세요'); return; }
+    if (scr === 'play' && ph === 'wait') { try { cancelLine(); } catch (e) { } }
+    Object.assign(BGU, { owner, nick, spot: sp, until }); bar.remove(); enterSpot(sp);
+    if (scr === 'play' && spot === sp) sendSpecial(`§SB|ok|${owner}|${encodeURIComponent(state.nickname || '형제')}`);
+  };
+  n.onclick = () => bar.remove();
+  row.appendChild(y); row.appendChild(n); bar.appendChild(t); bar.appendChild(d); bar.appendChild(row); document.body.appendChild(bar);
+  setTimeout(() => { try { bar.remove(); } catch (e) { } }, 120000);
+}
+{ const _hs56 = handleSpecial;
+  handleSpecial = function (c) {
+    try {
+      const p = String((c && c.text) || '').split('|');
+      if (p[0] === '§SB') {
+        if (seenSp.has(c.id)) return; seenSp.add(c.id);
+        const me = currentUser && currentUser.uid, age = Date.now() - (c.ts || 0);
+        if (p[1] === 'inv' && c.uid !== me && age < 600000) { const until = +p[5] || 0, sp = +p[4]; if (until > Date.now() && S[sp]) sbBar(decodeURIComponent(p[3] || '선장'), decodeURIComponent(p[6] || '배'), sp, until, p[2]); }
+        else if (p[1] === 'ok' && p[2] === me && age < 120000) say(`🎉 ${decodeURIComponent(p[3] || '형제')}님이 내 배에 탔어요!`);
+        return;
+      }
+    } catch (e) { }
+    return _hs56.apply(this, arguments);
+  };
+}
+// 배 위에서 보이는 초대 버튼
+const sbBtn = document.createElement('button'); sbBtn.id = 'sb-btn'; sbBtn.textContent = '📣 형제 태우기';
+sbBtn.style.cssText = 'position:fixed;left:12px;top:var(--dockTop,100px);margin-top:84px;z-index:12;background:rgba(11,30,43,.85);backdrop-filter:blur(8px);border:1px solid rgba(79,195,247,.6);border-radius:12px;padding:6px 10px;font-size:12px;font-weight:800;color:#81d4fa;display:none;touch-action:manipulation';
+sbBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); boatInvite(); }); document.body.appendChild(sbBtn);
+{ const _ft56 = feelTick; feelTick = function (dt) { _ft56(dt); try { const on = scr === 'play' && onBoat && !BGU.riding && ownBoat() && S[spot].kind === 'boat' && !!mp.roomId && !isModalOpen(); const v = on ? 'block' : 'none'; if (sbBtn.style.display !== v) sbBtn.style.display = v; } catch (e) { } }; }
+// 내 배 화면에도 초대 카드
+{ const _rmb56 = renderMyBoat; renderMyBoat = function () { const r = _rmb56.apply(this, arguments); try { if (ownBoat()) mBodyEl.appendChild(rCard('📣 형제 승선 초대', mp.roomId ? (onBoat && scr === 'play' && S[spot].kind === 'boat' ? `지금 있는 「${S[spot].name}」로 형제들을 태워요 (1시간 · 승선권·배 레벨 필요 없음)` : '내 배로 선상 낚시터에 나간 뒤 초대할 수 있어요') : '방에 들어가 있어야 초대할 수 있어요', '초대', () => { closeModal(); boatInvite(); }, false)); } catch (e) { } return r; }; }
 
 // ==========================================
 // 16. 초기 실행
