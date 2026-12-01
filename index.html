@@ -1230,6 +1230,7 @@ const ROD_COLORS = [0x6d4c41, 0x8d6e63, 0x2e7d32, 0x1565c0, 0x7b1fa2, 0xe65100, 
 
 function createCharacterRig(colorHex = '#e07a3a', rodLv = 1, anime = false) {
   if (anime) return buildAnimeRig(colorHex, rodLv, anime === true ? null : anime);
+  if (!window.__blockRig) return buildRealRig(colorHex, rodLv, window.__hiRig);
   const root = new THREE.Group();
 
   // 몸통
@@ -3370,6 +3371,7 @@ const npcWhere = () => inInterior || (scr === 'town' ? 'town' : (scr === 'play' 
 const visibleNpcs = () => { const w = npcWhere(); return w ? NPCS.filter(n => n.d.where === w && !n.hidden) : []; };
 function nearestNpc(maxD) { let best = null, bd = maxD; visibleNpcs().forEach(n => { const d = Math.hypot(playerPos.x - n.d.x, playerPos.z - n.d.z); if (d < bd) { bd = d; best = n; } }); return best; }
 function styleNpc(rig, d) {
+  const _nh = rig.headGroup.children.length, _nt = rig.torso.children.length;
   rig.rodGroup.visible = false;
   const hg = rig.headGroup;
   if (d.cap) hg.children[3].material.color.set(d.cap);
@@ -3379,6 +3381,7 @@ function styleNpc(rig, d) {
   if (d.beard) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.3, 0.16), mat(d.beard, 0.9)); b.position.set(0, -0.2, 0.26); hg.add(b); }
   if (d.apron) { const a = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.62, 0.05), mat(d.apron, 0.8)); a.position.set(0, -0.12, 0.23); rig.torso.add(a); }
   rig.armRGroup.rotation.x = -0.15;
+  if (rig.real) realNpcFix(rig, d, _nh, _nt);
 }
 function makeNpc(d) {
   const rig = createCharacterRig(d.color); styleNpc(rig, d);
@@ -6406,7 +6409,7 @@ function buildAnimeRig(colorHex, rodLv, look) {
   if (L.st === 'dwarf') return buildDwarfRig(colorHex, rodLv);
   if (L.st === 'jackal') return buildJackalRig(colorHex, rodLv);
   if (L.st === 'ice') return buildIceRig(colorHex, rodLv);
-  const rig = createCharacterRig(colorHex, rodLv, false); rig.block = true; if (L.fi) addFacePlane(rig, L.fi); return rig;
+  window.__hiRig = 1; let rig; try { rig = createCharacterRig(colorHex, rodLv, false); } finally { window.__hiRig = 0; } rig.block = true; if (L.fi) addFacePlane(rig, L.fi); return rig;
 }
 function buildDwarfRig(colorHex, rodLv) {
   const root = new THREE.Group();
@@ -8844,6 +8847,87 @@ function ovClamp() { try { const ov = document.getElementById('overlay-layer'), 
   for (let i = 0; i < els.length; i++) { const el = els[i]; if (!/\b(bubble|nametag)\b/.test(el.className)) continue; const l = parseFloat(el.style.left), tp = parseFloat(el.style.top); if (isNaN(l)) continue;
     if (l < 0 || l > W || tp < 0 || tp > H + 20) { el.style.display = 'none'; continue; } const half = el.offsetWidth / 2; if (!half) continue; const c = Math.max(half + m, Math.min(W - half - m, l)); if (c !== l) el.style.left = c + 'px'; } } catch (e) { } }
 { const _uplO = updatePeersAndLabels; updatePeersAndLabels = function () { const r = _uplO.apply(this, arguments); ovClamp(); return r; }; }
+// ============ 🧍 v48 : 비율 좋은 캐릭터 (모든 사람 캐릭터) ============
+function buildRealRig(colorHex, rodLv, hi) {
+  const M = (c, r) => mat(c, r == null ? 0.7 : r), add = (p, g, m, x, y, z, sx, sy, sz) => { const o = new THREE.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); if (sx) o.scale.set(sx, sy, sz); o.castShadow = true; p.add(o); return o; };
+  const EMPTY = new THREE.BufferGeometry(), root = new THREE.Group(), skinM = M(0xf2c7a2, 0.6), skinD = M(0xe0ab84, 0.6), pantsM = M(0x2c3e50, 0.8), shoeM = M(0x3e2a1e, 0.7), hairM = M(0x3b2416, 0.85), darkM = M(0x18262e, 0.3);
+  // 몸통 (torso는 빈 메쉬, 재질은 셔츠색 — 기존 코드의 색 변경과 호환)
+  const torso = new THREE.Mesh(EMPTY, M(colorHex, 0.65)); torso.position.y = 1.05; root.add(torso);
+  const ti = new THREE.Group(); ti.position.y = 0.2; torso.add(ti); const shirt = torso.material;
+  add(ti, new THREE.CylinderGeometry(0.25, 0.2, 0.44, 14), shirt, 0, 0.09, 0, 1, 1, 0.62);
+  add(ti, new THREE.CylinderGeometry(0.2, 0.215, 0.2, 14), pantsM, 0, -0.21, 0, 1, 1, 0.66);
+  add(ti, new THREE.CylinderGeometry(0.205, 0.205, 0.05, 14), M(0x4a3426, 0.6), 0, -0.115, 0, 1, 1, 0.66);
+  add(ti, new THREE.BoxGeometry(0.07, 0.05, 0.02), M(0xd1b05a, 0.4), 0, -0.115, 0.135);
+  add(ti, new THREE.SphereGeometry(0.072, 10, 8), shirt, -0.24, 0.255, 0, 1.1, 0.85, 0.9); add(ti, new THREE.SphereGeometry(0.072, 10, 8), shirt, 0.24, 0.255, 0, 1.1, 0.85, 0.9);
+  add(ti, new THREE.CylinderGeometry(0.058, 0.068, 0.13, 10), skinM, 0, 0.36, 0);
+  add(ti, new THREE.ConeGeometry(0.09, 0.07, 4), M(0xf5f5f5, 0.6), 0, 0.29, 0.1).rotation.x = Math.PI;
+  // 머리 (기존 크기 좌표계로 만들고 0.58배 축소 → NPC 머리카락·수염 추가물과 호환)
+  const headGroup = new THREE.Group(); headGroup.position.y = 1.76; headGroup.scale.setScalar(0.64); root.add(headGroup);
+  const head = add(headGroup, new THREE.SphereGeometry(0.29, 20, 16), skinM, 0, 0, 0, 0.95, 1.1, 1);
+  const eyeL = add(headGroup, new THREE.SphereGeometry(0.042, 10, 8), darkM, -0.1, 0.02, 0.255, 1, 1.25, 0.6), eyeR = add(headGroup, new THREE.SphereGeometry(0.042, 10, 8), darkM, 0.1, 0.02, 0.255, 1, 1.25, 0.6);
+  const cap = add(headGroup, new THREE.CylinderGeometry(0.255, 0.3, 0.17, 20), M(0x1e6fd9, 0.6), 0, 0.3, 0);
+  const visor = add(headGroup, new THREE.CylinderGeometry(0.42, 0.42, 0.025, 24), M(0x1554a8, 0.6), 0, 0.225, 0);
+  const hair = add(headGroup, new THREE.SphereGeometry(0.3, 16, 12), hairM, 0, 0.13, -0.045, 1.03, 0.74, 0.96);
+  add(headGroup, new THREE.SphereGeometry(0.045, 8, 6), skinD, 0, -0.04, 0.29, 0.9, 1.1, 1);
+  add(headGroup, new THREE.SphereGeometry(0.06, 8, 6), skinD, -0.28, 0, 0, 0.5, 1, 0.8); add(headGroup, new THREE.SphereGeometry(0.06, 8, 6), skinD, 0.28, 0, 0, 0.5, 1, 0.8);
+  add(headGroup, new THREE.BoxGeometry(0.1, 0.022, 0.02), hairM, -0.1, 0.105, 0.262).rotation.z = 0.12; add(headGroup, new THREE.BoxGeometry(0.1, 0.022, 0.02), hairM, 0.1, 0.105, 0.262).rotation.z = -0.12;
+  add(headGroup, new THREE.BoxGeometry(0.1, 0.02, 0.02), M(0xa0503c, 0.5), 0, -0.145, 0.26);
+  // 팔 (원래와 같은 길이·피벗)
+  const mkArm = m => { const a = new THREE.Mesh(EMPTY, m); add(a, new THREE.CylinderGeometry(0.075, 0.065, 0.38, 10), m, 0, 0.17, 0); add(a, new THREE.CylinderGeometry(0.058, 0.048, 0.26, 10), skinM, 0, -0.14, 0); add(a, new THREE.SphereGeometry(0.06, 10, 8), skinM, 0, -0.3, 0.01, 0.9, 1.15, 0.8); return a; };
+  const armL = mkArm(M(colorHex, 0.65)); armL.position.set(-0.34, 1.08, 0);
+  const armRGroup = new THREE.Group(); armRGroup.position.set(0.34, 1.38, 0); const armR = mkArm(M(colorHex, 0.65)); armR.position.set(0, -0.3, 0); armRGroup.add(armR);
+  const rodGroup = new THREE.Group(); rodGroup.position.set(0, -0.58, 0.15);
+  const rodShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.04, 2.5, 8), mat(ROD_COLORS[Math.min(7, (rodLv || 1) - 1)], 0.35, 0.4)); rodShaft.position.set(0, 1.15, 0.35); rodShaft.rotation.x = Math.PI * 0.18; rodShaft.castShadow = true; rodGroup.add(rodShaft);
+  const rodTip = new THREE.Object3D(); rodTip.position.set(0, 2.28, 1.02); rodGroup.add(rodTip); armRGroup.add(rodGroup);
+  root.add(armL, armRGroup);
+  // 다리 (엉덩이·무릎 관절)
+  const mkLeg = x => { const L = new THREE.Mesh(EMPTY, pantsM); L.position.set(x, 0.34, 0); const hp = new THREE.Group(); hp.position.y = 0.6; L.add(hp);
+    add(hp, new THREE.CylinderGeometry(0.088, 0.07, 0.47, 10), pantsM, 0, -0.235, 0); const kp = new THREE.Group(); kp.position.y = -0.47; hp.add(kp);
+    add(kp, new THREE.CylinderGeometry(0.068, 0.055, 0.4, 10), pantsM, 0, -0.2, 0); add(kp, new THREE.BoxGeometry(0.13, 0.08, 0.27), shoeM, 0, -0.42, 0.05); add(kp, new THREE.BoxGeometry(0.135, 0.02, 0.28), M(0x1b1b1b, 0.9), 0, -0.455, 0.05);
+    L.hp = hp; L.kp = kp; return L; };
+  const legL = mkLeg(-0.11), legR = mkLeg(0.11); root.add(legL, legR);
+  // 눈 흰자 (모두)
+  add(headGroup, new THREE.SphereGeometry(0.056, 12, 10), M(0xffffff, 0.35), -0.1, 0.02, 0.262, 1.2, 1.05, 0.45); add(headGroup, new THREE.SphereGeometry(0.056, 12, 10), M(0xffffff, 0.35), 0.1, 0.02, 0.262, 1.2, 1.05, 0.45);
+  eyeL.position.z = eyeR.position.z = 0.279; eyeL.scale.set(0.85, 1.1, 0.5); eyeR.scale.set(0.85, 1.1, 0.5);
+  if (hi) {
+    const W = M(0xffffff, 0.2), vestM = M(0x6b7d3a, 0.85), vestD = M(0x55652c, 0.85), lb = M(0x8d6748, 0.6);
+    add(headGroup, new THREE.SphereGeometry(0.014, 6, 5), W, -0.088, 0.04, 0.297); add(headGroup, new THREE.SphereGeometry(0.014, 6, 5), W, 0.112, 0.04, 0.297);
+    add(headGroup, new THREE.SphereGeometry(0.15, 12, 8), hairM, 0, 0.19, 0.18, 1.45, 0.32, 0.5);
+    add(headGroup, new THREE.BoxGeometry(0.03, 0.1, 0.06), hairM, -0.262, 0.07, 0.06); add(headGroup, new THREE.BoxGeometry(0.03, 0.1, 0.06), hairM, 0.262, 0.07, 0.06);
+    // 낚시 조끼 · 주머니 · 깃 · 허리 파우치
+    add(ti, new THREE.BoxGeometry(0.16, 0.37, 0.035), vestM, -0.108, 0.08, 0.142).rotation.y = 0.22; add(ti, new THREE.BoxGeometry(0.16, 0.37, 0.035), vestM, 0.108, 0.08, 0.142).rotation.y = -0.22;
+    add(ti, new THREE.BoxGeometry(0.42, 0.37, 0.03), vestM, 0, 0.08, -0.142);
+    [[-0.11, 0.0], [0.11, 0.0], [-0.11, 0.13], [0.11, 0.13]].forEach(([x, y]) => { add(ti, new THREE.BoxGeometry(0.085, 0.075, 0.025), vestD, x, y, 0.168).rotation.y = -Math.sign(x) * 0.22; add(ti, new THREE.BoxGeometry(0.087, 0.02, 0.028), vestD, x, y + 0.04, 0.17).rotation.y = -Math.sign(x) * 0.22; });
+    add(ti, new THREE.BoxGeometry(0.07, 0.05, 0.02), W, -0.045, 0.305, 0.105).rotation.z = 0.55; add(ti, new THREE.BoxGeometry(0.07, 0.05, 0.02), W, 0.045, 0.305, 0.105).rotation.z = -0.55;
+    add(ti, new THREE.BoxGeometry(0.09, 0.085, 0.06), lb, 0.16, -0.16, 0.1);
+    // 소매 끝단 · 엄지 · 시계
+    [[armL, 1], [armR, -1]].forEach(([a, sd]) => { add(a, new THREE.CylinderGeometry(0.072, 0.072, 0.05, 10), M(0xffffff, 0.6), 0, -0.02, 0).material = a.material; add(a, new THREE.SphereGeometry(0.024, 8, 6), skinM, sd * 0.042, -0.285, 0.035, 1, 1.6, 1); });
+    add(armL, new THREE.CylinderGeometry(0.053, 0.053, 0.036, 12), M(0x263238, 0.4), 0, -0.22, 0); add(armL, new THREE.BoxGeometry(0.04, 0.03, 0.02), M(0xb0bec5, 0.2), 0, -0.22, 0.05);
+    // 신발 앞코 · 바짓단
+    [legL, legR].forEach(L => { add(L.kp, new THREE.BoxGeometry(0.132, 0.05, 0.08), M(0x6d4c35, 0.6), 0, -0.405, 0.165); add(L.kp, new THREE.CylinderGeometry(0.06, 0.062, 0.035, 10), M(0x22303f, 0.8), 0, -0.37, 0); });
+  }
+  return { root, torso, headGroup, armL, armRGroup, legL, legR, rodGroup, rodShaft, rodTip, real: true, ti, hairM: hair };
+}
+function realPose(rig) {
+  if (!rig || !rig.real) return; const seated = rig.legL.rotation.x < -1.3;
+  rig._sv = [rig.legL.rotation.x, rig.legL.rotation.z, rig.legR.rotation.x, rig.legR.rotation.z, rig.headGroup.position.y, rig.armL.position.y, rig.armRGroup.position.y, rig.armL.position.x];
+  [[rig.legL, -1], [rig.legR, 1]].forEach(([L, sd]) => { const rx = L.rotation.x, rz = L.rotation.z; L.rotation.set(0, 0, 0); L.position.x = sd * 0.11;
+    if (seated) { const hy = rig.torso.position.y - 0.405, gy = rig.root.position.y < 0 ? -rig.root.position.y : 0, an = Math.asin(Math.max(0, Math.min(0.9, (hy - gy - 0.475) / 0.47))); L.hp.position.set(0, hy - L.position.y, -L.position.z); L.hp.rotation.set(-(Math.PI / 2 - an), 0, 0); L.kp.rotation.x = Math.PI / 2 - an; }
+    else { L.hp.position.set(0, 0.6, 0); L.hp.rotation.set(rx, 0, rz); L.kp.rotation.x = rx > 0 ? rx * 1.1 : -rx * 0.35; } });
+  rig.ti.position.y = seated ? -0.115 : 0.2;
+  if (seated) { rig.headGroup.position.y -= 0.235; rig.armL.position.y -= 0.235; rig.armRGroup.position.y -= 0.235; }
+  rig.armL.position.x += 0.14;
+}
+function realRestore(rig) { const v = rig && rig._sv; if (!v) return; rig.legL.rotation.x = v[0]; rig.legL.rotation.z = v[1]; rig.legR.rotation.x = v[2]; rig.legR.rotation.z = v[3]; rig.headGroup.position.y = v[4]; rig.armL.position.y = v[5]; rig.armRGroup.position.y = v[6]; rig.armL.position.x = v[7]; rig._sv = null; }
+{ const _vt48 = villagerTick; villagerTick = function () { const vs = NPCS.filter(n => n.d.roam && n.rig && n.rig.real); vs.forEach(n => realRestore(n.rig)); const r = _vt48.apply(this, arguments); vs.forEach(n => { try { realPose(n.rig); } catch (e) { } }); return r; }; }
+{ const _acp48 = applyCharacterPose; applyCharacterPose = function (rig) { const r = _acp48.apply(this, arguments); try { realPose(rig); } catch (e) { } return r; }; }
+function realNpcFix(rig, d, nh, nt) {
+  rig.headGroup.children.slice(nh).forEach(c => { const p = c.geometry && c.geometry.parameters || {};
+    if (p.width === 0.6) { c.visible = false; rig.hairM.material = mat(d.hair, 0.85); }
+    else if (p.width === 0.46) { c.visible = false; const b = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), mat(d.beard, 0.9)); b.scale.set(1.25, 0.9, 0.7); b.position.set(0, -0.17, 0.2); rig.headGroup.add(b); } });
+  rig.torso.children.slice(nt).forEach(c => { const p = c.geometry && c.geometry.parameters || {}; if (p.width === 0.64) { rig.torso.remove(c); c.position.set(0, -0.04, 0.128); c.scale.set(0.62, 0.92, 1); rig.ti.add(c); } });
+}
+
 // ==========================================
 // 16. 초기 실행
 // ==========================================
