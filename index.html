@@ -2082,6 +2082,7 @@ function renderModal() {
         `;
         roomCard.querySelector('#copy-code-btn').onclick = () => document.getElementById('btn-room-badge').click();
         roomCard.querySelector('#leave-room-btn').onclick = async () => { await leaveMultiplayerRoom(); renderModal(); };
+        try { const sb = document.createElement('button'); sb.className = 'action-sm gold'; sb.textContent = '📤 초대 링크 공유 (카톡 등)'; sb.onclick = shareRoomLink; roomCard.insertBefore(sb, roomCard.querySelector('#leave-room-btn')); } catch (e) { }
       } else {
         roomCard.innerHTML = `
           <div style="font-weight:800;font-size:14.5px">🔥 친구와 모닥불 앞에서 쉬거나 함께 출항하기</div>
@@ -8421,6 +8422,21 @@ document.body.appendChild(repBtn);
     try { const on = scr === 'play' && state.rodBroken && !isModalOpen(); repBtn.style.display = on ? 'block' : 'none'; if (on) repBtn.textContent = `🔧 낚싯대 수리하기 (${repairCost()}G)`; } catch (e) { }
   };
 }
+// ============ 📤 방 초대 링크 ============
+function roomLink() { const base = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://02horse.github.io/fishing-rpg/'; return base + '?room=' + encodeURIComponent(mp.roomId); }
+async function shareRoomLink() {
+  if (!mp.roomId) { say('먼저 방에 들어가세요'); return; }
+  const url = roomLink(), text = `🎣 같이 낚시해요! 방 코드: ${mp.roomId}`;
+  try { if (navigator.share) { await navigator.share({ title: '낚시 RPG 초대', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); say('📋 초대 링크를 복사했어요! 카톡에 붙여넣기 하세요'); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = `${text}\n${url}`; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); say('📋 초대 링크를 복사했어요! 카톡에 붙여넣기 하세요'); } catch (er) { say('링크: ' + url); } document.body.removeChild(ta); }
+}
+(function autoJoinFromLink() {
+  let code = ''; try { code = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); } catch (e) { }
+  if (code.length < 4) return; let tries = 0;
+  const iv = setInterval(async () => { tries++; if (tries > 40) { clearInterval(iv); return; } if (!(typeof currentUser !== 'undefined' && currentUser) || mp.roomId) { if (mp.roomId) clearInterval(iv); return; }
+    clearInterval(iv); try { const ok = await joinMultiplayerRoom(code, false); if (ok) say('🎉 초대받은 방 ' + code + ' 에 입장했어요!'); try { history.replaceState(null, '', location.pathname); } catch (e) { } } catch (e) { } }, 500);
+})();
 // ==========================================
 // 16. 초기 실행
 // ==========================================
