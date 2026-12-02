@@ -12044,6 +12044,125 @@ function v74BiteTag() { try { if ((ph === 'bite' || ph === 'reel') && cur && cur
   };
 }
 const _v74up = new THREE.Vector3(0, 0.9, 0), _v74hd = new THREE.Vector3(0, 2.35, 0);
+// ============ ⚖️ v75 : 낚시터별 별 확률 고르게 · ✨ 각성 속성 이펙트 강화 ============
+// ---------- 별 구멍 메우기 (비어 있던 크기대 어종) ----------
+[[A_TROP, ['노랑꼬리돔', 40, 62, 3, 2, '#f2d04a', .38]], [A_TROP, ['푸른 줄전갱이', 60, 92, 2, 2, '#4a90c0', .3], 'P'], [A_TROP, ['산호 그루퍼', 65, 100, 1.5, 2, '#c0603a', .4], 'B'],
+ [V73I.storm, ['폭풍 정어리', 15, 28, 4, 1, '#9fb0c0', .25]], [V73I.storm, ['심연 볼락', 22, 40, 3, 1, '#7a4a4a', .33]],
+ [V73I.strm, ['곤들매기', 45, 75, 2, 2, '#9a7a6a', .3], 'P']
+].forEach(([si, f, cat, cond]) => { if (si >= 0 && S[si]) v73AddTo(S[si].fish, si, f, cat, cond); });
+[[0, ['산호 바리', 65, 110, 1.5, 2, '#d0603a', .4], 'B'], [1, ['얼음 넙치', 65, 105, 1.5, 2, '#b8ccd8', .5], 'B'], [2, ['불꽃 참치', 70, 120, 1.5, 2, '#ff7a3a', .24], 'P'],
+ [3, ['안개 삼치', 65, 110, 1.5, 2, '#a8b4bc', .15], 'P'], [4, ['폭풍 농어', 65, 110, 1.5, 2, '#8a9aa8', .26], 'P'], [5, ['심해 볼락왕', 65, 105, 1.5, 2, '#8a3a3a', .33], 'B'],
+ [1, ['빙산 빙어', 15, 28, 4, 1, '#dceef8', .18]], [1, ['얼음 전갱이', 28, 44, 3, 1, '#a8c8dc', .26]], [4, ['폭풍 꽁치', 15, 28, 4, 1, '#b8c8d8', .15]], [4, ['폭풍 고등어', 28, 44, 3, 1, '#5a7890', .27]], [5, ['심해 샛비늘치', 15, 28, 4, 1, '#3a4a6a', .25]], [0, ['산호 거북', 130, 220, .5, 3, '#5a8a4a', .6]],
+ [0, ['열대 놀래기', 45, 64, 2.5, 2, '#40c8b0', .35]], [1, ['빙산 곰치', 120, 190, .6, 3, '#9ab8c8', .1], 'B'], [2, ['재 가오리', 45, 64, 2.5, 2, '#5a4a48', .7], 'B'], [3, ['안개 가오리', 45, 64, 2.5, 2, '#8a96a0', .7], 'B'], [4, ['번개 전갱이', 45, 64, 2.5, 2, '#d8e060', .26], 'P'], [5, ['발광 정어리', 45, 64, 2.5, 2, '#60e0ff', .25]]
+].forEach(([z, f, cat]) => { if (MZ[z]) v73AddTo(MZ[z].fish, A_MOV, f, cat); });
+// ---------- 낚시터별 별 확률 보정 (낚싯대 Lv6 기준으로 계산한 어종별 가중치) ----------
+const V75W = {"4": {"붕어": 0.91, "떡붕어": 0.29, "버들치": 1.06, "대형 잉어": 0.68, "납자루": 1.11, "가물치": 0.66, "잉어": 0.4, "피라미": 0.84, "블루길": 0.57, "동자개": 2.2, "백련어": 1.78, "향어": 2.97, "꺽지": 0.44, "쏘가리": 1.27, "누치": 0.2, "뱀장어": 0.49, "메기": 0.2, "송어": 0.24, "금린 · 잉어왕": 1.07, "강준치": 0.2, "심연의 철갑상어": 4.01, "모래무지": 0.71, "큰입배스": 0.74, "끄리": 0.2, "황쏘가리": 0.2, "폭풍 가물치": 0.69, "철갑상어": 6, "대형 철갑상어": 4.27, "저수지 전설 · 대왕 메기": 6, "벨루가 철갑상어": 0.34}, "8": {"송어": 0.49, "쏘가리": 0.58, "곤들매기": 0.52, "연어": 0.89, "산천어": 1.05, "대형 열목어": 0.66, "꺽지": 1.35, "열목어": 0.66, "회귀 연어": 0.68, "황쏘가리": 0.39, "금빛 열목어왕": 0.66, "무지개송어": 0.89, "버들치": 1.08, "타이멘": 4.55, "계곡의 신령 · 산천어": 3.81, "금강모치": 1.06, "쉬리": 1.06, "갈겨니": 1.08, "어름치": 1.07, "수수미꾸리": 1.16, "계곡의 수호어 · 거대 산천어왕": 1.35, "얼음 어름치왕": 3.91, "퉁가리": 1.06, "천년 묵은 대왕 뱀장어": 3.81}, "11": {"살오징어": 0.2, "심연 샛비늘치": 1.22, "폭풍 정어리": 1.52, "금눈돔": 3.6, "심연 볼락": 0.2, "삼치": 1.88, "참치": 1.94, "심연의 전설 · 대왕 백상아리": 2.27, "번개 갈치": 0.33, "심해아귀": 0.2, "참다랑어": 2.1, "아귀": 1.42, "피문어": 0.68, "청상아리": 1.5, "대왕오징어": 0.39, "해류 장어": 4.39, "눈다랑어": 1.85, "폭풍 다랑어": 0.61, "귀상어": 0.5, "백상아리": 2.22, "심해 상어": 0.21, "금빛 아귀왕": 0.26, "청새치": 0.6, "크라켄 새끼": 2.22}, "15": {"블루탱": 0.54, "쏠배감펭": 1.13, "흰동가리": 1.12, "나비고기": 0.87, "앵무고기": 2.14, "쥐치복": 0.6, "무지개 도미": 3.25, "청줄돔": 0.59, "노랑꼬리돔": 1.41, "열대 참치": 0.2, "나폴레옹 피쉬": 0.43, "만타 새끼": 1.85, "해마": 1.08, "황금 해마룡": 2.34, "바라쿠다": 0.45, "열대 곰치": 4.49, "만새기": 0.2, "산호초의 군주 · 대왕 나폴레옹 놀래기": 1.82, "산호 그루퍼": 0.59, "자이언트 트레발리": 0.37, "돛새치": 2.27, "황금 해룡": 5.3}, "17": {"용암 가재": 0.89, "화산재 도미": 2.19, "용암 전갱이": 2.21, "유황 복어": 0.73, "마그마 장어": 1.05, "화산룡 가물치": 0.2, "숯불 놀래기": 0.75, "열수 새우고기": 1.23, "불꽃 방어": 0.96, "흑요석 거북복": 0.2, "화염 망둥어": 0.37, "분화구 곰치": 1.8, "흑요 가오리": 3.07, "용암 바다의 군주 · 화룡 상어": 2.44, "잿불 쏨뱅이": 0.3, "화산의 심장": 0.2, "불사조 날치": 0.2, "용암 철갑어": 4.04, "용암 철갑상어": 3.01}, "19": {"성운 해파리": 0.52, "달토끼 복어": 0.68, "유성 방어": 0.44, "북두칠성 돔": 0.55, "오로라 곰치": 0.2, "별조각 멸치": 0.49, "유성 꽁치": 0.68, "별똥 정어리": 0.68, "은하 가시고기": 1.79, "오리온 갈치": 0.58, "우주 고래": 6, "초신성 방어": 0.61, "별빛 용왕": 0.2, "고대 심연의 거북": 0.23, "은하 고래": 0.2, "혜성 참치": 0.63, "태초의 물고기": 0.35, "은하수 가오리": 0.38, "블랙홀 아귀": 0.2}, "m0": {"산호 도미": 1.6, "열대 놀래기": 2.58, "푸른 거북복": 1.77, "줄무늬 앵무": 5.97, "해초 해마": 1.91, "산호 바리": 1.89, "산호 대왕": 0.2, "산호 거북": 4.44, "🐳 떠돌이 대왕 고래상어": 3.56, "산호 상어": 0.2, "만타가오리": 0.2}, "m1": {"빙산 빙어": 2.6, "얼음 전갱이": 3.78, "은빛 멸치떼": 0.69, "빙하 가오리": 1.26, "🐳 떠돌이 대왕 고래상어": 1.79, "얼음 대구": 2.74, "빙산 연어": 0.2, "떠돌이 꼬마 정어리": 0.69, "빙산 곰치": 0.85, "북극 용치": 1.83, "북극 고래고기": 2.89, "얼음 넙치": 0.2}, "m2": {"떠돌이 꼬마 정어리": 1.81, "마그마 숭어": 1.67, "날치": 2.04, "용암 거신어": 3.54, "재 가오리": 0.52, "불씨 복어": 2.3, "🐳 떠돌이 대왕 고래상어": 2.29, "화염 가오리": 1.95, "불꽃 참치": 0.41, "화산 상어": 0.2}, "m3": {"떠돌이 해파리고기": 4.75, "안개 삼치": 0.36, "유령 광어": 2.05, "떠돌이 꼬마 정어리": 2.19, "표류 문어": 0.2, "안개 복어": 4.62, "안개 장어": 0.59, "🐳 떠돌이 대왕 고래상어": 3.17, "망령 상어": 4.36, "안개 가오리": 0.41}, "m4": {"폭풍 고등어": 3.12, "🐳 떠돌이 대왕 고래상어": 2.12, "번개 방어": 0.38, "폭풍 꽁치": 1.6, "번개 전갱이": 0.79, "폭풍 상어": 0.21, "폭풍 농어": 0.81, "떠돌이 꼬마 정어리": 1.21, "뇌룡어": 5.75, "바다거북": 0.37, "천둥 황새치": 0.2, "폭풍 돛새치": 0.2}, "m5": {"발광 오징어": 6, "떠돌이 꼬마 정어리": 2.29, "심해 샛비늘치": 3.7, "발광 정어리": 0.2, "고래뼈 물고기": 3.49, "심연 거대어": 3.36, "심해 아귀": 0.2, "고래상어 새끼": 0.2, "🐳 떠돌이 대왕 고래상어": 2.15, "떠돌이 대왕고래고기": 0.2}};
+{ const seen = new Set();
+  const own = (arr, i) => { const f = arr[i]; if (!seen.has(f)) { seen.add(f); return f; } const g = Object.assign(f.slice(), f); arr[i] = g; const ci = V73.cond.indexOf(f); if (ci >= 0) V73.cond.push(g); const si = SEAS.indexOf(f); if (si >= 0) SEAS.push(g); seen.add(g); return g; };
+  const apply = (arr, tb) => { if (!arr || !tb) return; for (let i = 0; i < arr.length; i++) { const m = tb[arr[i][0]]; if (!m) continue; const f = own(arr, i); f[3] = f[3] * m; if (f.base != null) f.base = f.base * m; } };
+  Object.keys(V75W).forEach(k => { if (k[0] === 'm') { const z = MZ[+k.slice(1)]; if (z) apply(z.fish, V75W[k]); } else if (S[+k] && +k !== A_MOV) apply(S[+k].fish, V75W[k]); });
+  try { seasonSync(); v73CondSync(); } catch (e) { }
+}
+// ---------- ✨ 각성 속성 이펙트 강화 : 기 모으기 · 던지는 순간 · 날아가는 꼬리 · 착수 대폭발 (형제에게도 보임) ----------
+const V75 = { lp: '', err: 0 };
+const V75C = { wind: [0xb9f6ca, 0x69f0ae, 0xffffff], fire: [0xffab40, 0xff3d00, 0xffe082], ice: [0xb3e5fc, 0x4dd0e1, 0xffffff], thunder: [0xfff59d, 0xffeb3b, 0x82b1ff] };
+const V75G = {}; const v75G = (k, f) => { if (!V75G[k]) { const g = f(); g._keep = true; V75G[k] = g; } return V75G[k]; };
+const v75Mob = () => IS_MOBILE ? 0.6 : 1;
+function v75Glow(col, sc, x, y, z, dur, upd) { const base = v73Glow(col); if (base.map) base.map._keep = true; const s = new THREE.Sprite(base.clone()); s.scale.set(sc, sc, 1); s.position.set(x, y, z); scene.add(s); V70.fx.push({ m: s, t: 0, dur, k: 'arc', upd: q => upd(s, q) }); return s; }
+function v75Mesh(gk, gf, col, add, x, y, z, dur, upd) { const m = new THREE.Mesh(v75G(gk, gf), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending })); m.position.set(x, y, z); scene.add(m); V70.fx.push({ m, t: 0, dur, k: 'arc', upd: q => upd(m, q) }); return m; }
+const v75Pw = plus => 0.8 + Math.min(15, Math.max(0, +plus || 0)) / 15 * 0.8;
+function v75Bolt(x0, y0, z0, x1, y1, z1, col, w, dur) {
+  const g = new THREE.Group(), geo = v75G('bseg', () => new THREE.BoxGeometry(1, 1, 1)), m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending });
+  const N = 9, P = []; for (let i = 0; i <= N; i++) { const u = i / N, j = i && i < N ? 1 : 0; P.push(new THREE.Vector3(x0 + (x1 - x0) * u + (Math.random() - 0.5) * 1.6 * j, y0 + (y1 - y0) * u, z0 + (z1 - z0) * u + (Math.random() - 0.5) * 1.6 * j)); }
+  for (let i = 0; i < N; i++) { const a = P[i], b = P[i + 1], d = b.clone().sub(a), s = new THREE.Mesh(geo, m); s.scale.set(w, w, d.length()); s.position.copy(a).add(b).multiplyScalar(0.5); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize()); g.add(s); if (i > 1 && i < N - 1 && Math.random() < 0.45) { const e = a.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, -Math.random() * 2.5, (Math.random() - 0.5) * 3)), dd = e.clone().sub(a), s2 = new THREE.Mesh(geo, m); s2.scale.set(w * 0.5, w * 0.5, dd.length()); s2.position.copy(a).add(e).multiplyScalar(0.5); s2.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dd.normalize()); g.add(s2); } }
+  scene.add(g); V70.fx.push({ m: g, t: 0, dur, k: 'arc', upd: q => { m.opacity = q < 0.15 ? 1 : (1 - q) * (Math.random() < 0.3 ? 0.3 : 1); } });
+}
+// 기 모으기 오라 (발밑 원 + 솟는 입자)
+function v75Aura(rig, el, k, dt) {
+  if (!rig || !rig.root) return; let A = rig._aura75;
+  if (!el || k <= 0) { if (A) A.g.visible = false; return; }
+  const C = V75C[el]; if (!A || A.el !== el) { if (A) scene.remove(A.g); const g = new THREE.Group(); const r1 = new THREE.Mesh(v75G('ar1', () => new THREE.RingGeometry(0.9, 1.15, 40)), new THREE.MeshBasicMaterial({ color: C[0], transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); r1.rotation.x = -Math.PI / 2; const r2 = new THREE.Mesh(v75G('ar2', () => new THREE.RingGeometry(1.4, 1.5, 6)), r1.material.clone()); r2.material.color.set(C[1]); r2.rotation.x = -Math.PI / 2; const gl = new THREE.Sprite(v73Glow(C[1]).clone()); gl.scale.set(3, 3, 1); gl.position.y = 1; g.add(r1, r2, gl); scene.add(g); A = rig._aura75 = { g, r1, r2, gl, el, sp: 0 }; }
+  A.g.visible = true; A.g.position.copy(rig.root.position); A.g.position.y += 0.05; const t = performance.now() / 1000;
+  A.r1.rotation.z = t * 2; A.r2.rotation.z = -t * 3; const s = 0.8 + k * 0.9; A.r1.scale.setScalar(s); A.r2.scale.setScalar(s * (1 + Math.sin(t * 8) * 0.04)); A.r1.material.opacity = 0.35 + k * 0.5; A.r2.material.opacity = 0.25 + k * 0.5; A.gl.material.opacity = 0.2 + k * 0.5; A.gl.scale.setScalar(2 + k * 2.5);
+  A.sp -= dt; if (A.sp <= 0) { A.sp = (0.09 - k * 0.06) / v75Mob(); const a = Math.random() * 6.28, r = 0.6 + Math.random() * 0.8 * s, x = A.g.position.x + Math.cos(a) * r, z = A.g.position.z + Math.sin(a) * r, y = A.g.position.y;
+    if (el === 'thunder' && Math.random() < 0.35) v75Bolt(x, y + 2.4, z, x + (Math.random() - 0.5), y, z + (Math.random() - 0.5), C[0], 0.06, 0.15);
+    else v75Glow(C[Math.random() < 0.5 ? 0 : 2], 0.5 + k * 0.4, x, y + 0.1, z, 0.8, (o, q) => { o.position.y = y + 0.1 + q * (el === 'ice' ? 1.2 : 2.6); if (el === 'wind') { o.position.x = A.g.position.x + Math.cos(a + q * 5) * r; o.position.z = A.g.position.z + Math.sin(a + q * 5) * r; } o.material.opacity = (1 - q) * 0.9; }); }
+}
+// 던지는 순간 : 캐릭터 → 찌 방향으로 속성 돌풍
+function v75CastStart(x, y, z, tx, tz, el, plus) {
+  const C = V75C[el]; if (!C) return; const P = v75Pw(plus), dx = tx - x, dz = tz - z, L = Math.max(1, Math.hypot(dx, dz)), ux = dx / L, uz = dz / L, n = Math.round(14 * P * v75Mob());
+  v75Glow(C[1], 3.5 * P, x, y + 1.6, z, 0.45, (o, q) => { o.scale.setScalar((3.5 + q * 4) * P); o.material.opacity = 1 - q; });
+  v75Mesh('cs_ring', () => new THREE.RingGeometry(0.8, 1.05, 40), C[0], true, x, y + 0.15, z, 0.6, (m, q) => { m.rotation.x = -Math.PI / 2; m.scale.setScalar((1 + q * 5) * P); m.material.opacity = 0.9 * (1 - q); });
+  for (let i = 0; i < n; i++) { const off = (Math.random() - 0.5) * 2.4, sy = y + 0.8 + Math.random() * 2, d0 = Math.random() * 2, sp = (10 + Math.random() * 10) * P, ph = Math.random() * 6.28;
+    if (el === 'wind') v75Mesh('cs_streak', () => new THREE.PlaneGeometry(2.6, 0.12), C[Math.random() < 0.3 ? 2 : 0], true, x, sy, z, 0.7, (m, q) => { const d = d0 + q * sp; m.position.set(x + ux * d - uz * (off + Math.sin(q * 6 + ph) * 1.2), sy + Math.sin(q * 5 + ph) * 0.6, z + uz * d + ux * (off + Math.sin(q * 6 + ph) * 1.2)); m.rotation.y = -Math.atan2(uz, ux); m.material.opacity = Math.sin(q * Math.PI) * 0.9; });
+    else if (el === 'fire') v75Glow(C[Math.random() < 0.5 ? 0 : 1], 0.9 * P, x, sy, z, 0.6, (o, q) => { const d = d0 + q * sp * 0.8; o.position.set(x + ux * d - uz * off, sy + q * 1.5, z + uz * d + ux * off); o.scale.setScalar((0.9 + q * 1.5) * P); o.material.opacity = 1 - q; });
+    else if (el === 'ice') v75Mesh('cs_flake', () => new THREE.OctahedronGeometry(0.16, 0), C[Math.random() < 0.5 ? 0 : 2], true, x, sy, z, 0.8, (m, q) => { const d = d0 + q * sp * 0.6; m.position.set(x + ux * d - uz * off, sy - q * 0.8, z + uz * d + ux * off); m.rotation.y = q * 8; m.rotation.x = q * 5; m.material.opacity = 1 - q; });
+    else if (i % 3 === 0) { const d = d0 + Math.random() * 5; v75Bolt(x + ux * d0, sy, z + uz * d0, x + ux * d - uz * off, sy - 0.5, z + uz * d + ux * off, C[Math.random() < 0.5 ? 0 : 2], 0.05, 0.2); }
+  }
+  if (el === 'thunder') { try { ENV.flash = Math.max(ENV.flash, 0.35); } catch (e) { } }
+}
+// 날아가는 찌 꼬리 (혜성처럼)
+function v75Trail(x, y, z, el, plus) {
+  const C = V75C[el]; if (!C) return; const P = v75Pw(plus);
+  v75Glow(C[1], 1.3 * P, x, y, z, 0.5, (o, q) => { o.scale.setScalar((1.3 - q) * P); o.material.opacity = 0.9 * (1 - q); });
+  if (Math.random() < 0.6 * v75Mob()) { const a = Math.random() * 6.28; v75Glow(C[Math.random() < 0.5 ? 0 : 2], 0.45 * P, x, y, z, 0.7, (o, q) => { o.position.x = x + Math.cos(a) * q * 1.2; o.position.z = z + Math.sin(a) * q * 1.2; o.position.y = y + (el === 'fire' ? q * 1.5 : el === 'ice' ? -q * 1.2 : Math.sin(q * 6) * 0.4); o.material.opacity = 1 - q; }); }
+  if (el === 'thunder' && Math.random() < 0.25) v75Bolt(x, y, z, x + (Math.random() - 0.5) * 2, y + (Math.random() - 0.5) * 2, z + (Math.random() - 0.5) * 2, C[0], 0.04, 0.12);
+}
+// 착수 대폭발
+function v75Land(x, y, z, el, plus) {
+  const C = V75C[el]; if (!C) return; const P = v75Pw(plus), mob = v75Mob();
+  v75Glow(C[1], 5 * P, x, y + 0.6, z, 0.5, (o, q) => { o.scale.setScalar((5 + q * 5) * P); o.material.opacity = 1 - q; });
+  for (let r = 0; r < 2; r++) v75Mesh('ld_ring', () => new THREE.RingGeometry(0.85, 1, 48), C[r ? 2 : 0], true, x, y + 0.08, z, 0.9 + r * 0.3, (m, q) => { m.rotation.x = -Math.PI / 2; m.scale.setScalar((0.5 + q * (6 + r * 3)) * P); m.material.opacity = 0.9 * (1 - q); });
+  if (el === 'wind') {
+    for (let i = 0; i < 3; i++) v75Mesh('tw_ring', () => new THREE.TorusGeometry(1, 0.08, 6, 30), C[i % 2 ? 2 : 0], true, x, y, z, 1.8, (m, q) => { m.rotation.x = Math.PI / 2; const h = (i + 1) * 1.4 * P * Math.min(1, q * 3); m.position.set(x + Math.sin(q * 9 + i) * 0.3, y + h, z); m.scale.setScalar((0.6 + i * 0.5 + q) * P); m.rotation.z += 0.4; m.material.opacity = (1 - q) * 0.85; });
+    for (let i = 0; i < Math.round(22 * mob); i++) { const a0 = i / 22 * 6.28, h0 = Math.random() * 0.5; v75Mesh('cs_streak', () => new THREE.PlaneGeometry(2.6, 0.12), C[i % 3 ? 0 : 2], true, x, y, z, 1.6, (m, q) => { const a = a0 + q * 10, r = (0.6 + q * 1.6) * P; m.position.set(x + Math.cos(a) * r, y + h0 + q * 5 * P, z + Math.sin(a) * r); m.rotation.y = -a + Math.PI / 2; m.scale.x = 0.4 + q * 0.4; m.material.opacity = Math.sin(q * Math.PI); }); }
+    for (let i = 0; i < Math.round(10 * mob); i++) { const a0 = Math.random() * 6.28; v75Mesh('leaf', () => new THREE.PlaneGeometry(0.22, 0.12), [0x66bb6a, 0xaed581, 0x43a047][i % 3], false, x, y, z, 2, (m, q) => { const a = a0 + q * 8; m.position.set(x + Math.cos(a) * (1 + q * 2), y + q * 6, z + Math.sin(a) * (1 + q * 2)); m.rotation.set(q * 9, q * 7, q * 5); m.material.opacity = 1 - q * q; }); }
+  } else if (el === 'fire') {
+    v75Mesh('fp', () => new THREE.ConeGeometry(1, 1, 16, 1, true), C[1], true, x, y, z, 1.1, (m, q) => { const h = 7 * P * Math.sin(Math.min(1, q * 2.2) * Math.PI / 2); m.scale.set((1.2 - q * 0.6) * P, h, (1.2 - q * 0.6) * P); m.position.y = y + h / 2; m.material.opacity = (1 - q) * 0.75; });
+    v75Mesh('fp2', () => new THREE.ConeGeometry(1, 1, 12, 1, true), C[2], true, x, y, z, 0.9, (m, q) => { const h = 4.5 * P * Math.min(1, q * 3); m.scale.set(0.6 * P, h, 0.6 * P); m.position.y = y + h / 2; m.rotation.y = q * 6; m.material.opacity = (1 - q) * 0.9; });
+    for (let i = 0; i < Math.round(26 * mob); i++) { const a = Math.random() * 6.28, sp = 2 + Math.random() * 4, vy = 4 + Math.random() * 6; v75Glow(C[i % 3 === 0 ? 2 : i % 2 ? 0 : 1], 0.6 * P, x, y, z, 1.3, (o, q) => { const tt = q * 1.3; o.position.set(x + Math.cos(a) * sp * tt, y + vy * tt - 4.9 * tt * tt * 0.6, z + Math.sin(a) * sp * tt); o.material.opacity = 1 - q; }); }
+    for (let i = 0; i < Math.round(6 * mob); i++) v70Puff(x + (Math.random() - 0.5) * 2, y + 0.3, z + (Math.random() - 0.5) * 2, 0xeceff1, 0.7, 2, 0, 0, 1.6, 0.45);
+  } else if (el === 'ice') {
+    const n = Math.round(10 * Math.min(1.3, P)); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + Math.random() * 0.3, r = 0.9 + Math.random() * 0.9, h = (1.6 + Math.random() * 2) * P, tilt = 0.35 + Math.random() * 0.3;
+      v75Mesh('spike', () => new THREE.ConeGeometry(0.32, 1, 5), i % 3 ? C[0] : C[2], false, x + Math.cos(a) * r, y, z + Math.sin(a) * r, 2.2, (m, q) => { const g = q < 0.15 ? q / 0.15 : q > 0.75 ? 1 - (q - 0.75) / 0.25 : 1; m.scale.set(g * P, h * g, g * P); m.position.y = y + h * g * 0.45; m.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt); m.material.opacity = 0.92 * g; }); }
+    v75Mesh('frost', () => new THREE.CircleGeometry(1, 32), C[0], true, x, y + 0.06, z, 2.2, (m, q) => { m.rotation.x = -Math.PI / 2; m.scale.setScalar((1 + Math.min(1, q * 4) * 3) * P); m.material.opacity = 0.45 * (1 - q); });
+    for (let i = 0; i < Math.round(18 * mob); i++) { const a = Math.random() * 6.28, sp = 1 + Math.random() * 3; v75Mesh('cs_flake', () => new THREE.OctahedronGeometry(0.16, 0), C[2], true, x, y + 0.5, z, 1.6, (m, q) => { m.position.set(x + Math.cos(a) * sp * q, y + 0.5 + Math.sin(q * Math.PI) * 2.5, z + Math.sin(a) * sp * q); m.rotation.y = q * 10; m.material.opacity = 1 - q; }); }
+  } else {
+    v75Bolt(x + (Math.random() - 0.5) * 3, y + 22, z + (Math.random() - 0.5) * 3, x, y, z, C[0], 0.22 * P, 0.45); setTimeout(() => { try { v75Bolt(x + (Math.random() - 0.5) * 4, y + 18, z + (Math.random() - 0.5) * 4, x, y, z, C[2], 0.12 * P, 0.3); } catch (e) { } }, 120);
+    try { ENV.flash = Math.max(ENV.flash, 0.9); } catch (e) { }
+    for (let i = 0; i < Math.round(7 * mob); i++) { const a = i / 7 * 6.28, r = 2.5 * P; setTimeout(() => { try { v75Bolt(x, y + 0.2, z, x + Math.cos(a) * r, y + 0.1, z + Math.sin(a) * r, C[i % 2 ? 0 : 2], 0.05, 0.25); } catch (e) { } }, 60 + i * 40); }
+    v75Glow(C[2], 2.5 * P, x, y + 0.5, z, 1.2, (o, q) => { o.material.opacity = (1 - q) * (0.5 + Math.random() * 0.5); });
+  }
+  try { spawnSplash(x, z, Math.round(20 * P)); } catch (e) { }
+}
+// 연결 : 내 캐릭터 + 형제 캐릭터
+{ const _rf75 = v71RodFx;
+  v71RodFx = function (dt) {
+    _rf75.apply(this, arguments);
+    try {
+      const rod = state.gr.rod || {}, el = rod.awk ? rod.elem : '', plus = rod.plus || 0, wy = (spotWaterMesh ? spotWaterMesh.position.y : 0) + 0.1;
+      if (scr === 'play') {
+        v75Aura(myRig, el, ph === 'charge' ? 0.25 + Math.min(1, power || 0) * 0.75 : 0, dt);
+        if (el && bobberMesh) {
+          if (V75.lp === 'charge' && ph === 'fly') v75CastStart(playerPos.x, playerPos.y, playerPos.z, bobTargetPos.x, bobTargetPos.z, el, plus);
+          if (ph === 'fly') { V75.tt = (V75.tt || 0) - dt; if (V75.tt <= 0) { V75.tt = 0.035; v75Trail(bobberMesh.position.x, bobberMesh.position.y, bobberMesh.position.z, el, plus); } }
+          if (V75.lp === 'fly' && ph === 'wait') v75Land(bobWorldPos.x, wy, bobWorldPos.z, el, plus);
+        }
+      } else v75Aura(myRig, '', 0, dt);
+      V75.lp = ph;
+      for (const uid in peerMeshes) { const pm = peerMeshes[uid], p = mp.peers[uid]; if (!pm || !pm.rig) continue; const k = (p && p.rk) || '', pel = k.split('|')[1], pplus = +k.split('|')[0] || 0;
+        const ok = p && pel && scr === 'play' && pm.rig.root.visible;
+        v75Aura(pm.rig, ok ? pel : '', ok && p.ph === 'charge' ? 0.6 + Math.sin(performance.now() / 150) * 0.2 : 0, dt);
+        if (!ok || !pm.bobber) { pm._v75s = pm._bf; continue; }
+        const fly = pm._bvis && pm._bf != null && pm._bf < 1;
+        if (fly && !pm._v75fly) { pm._v75fly = true; const r = pm.rig.root.position; v75CastStart(r.x, r.y, r.z, +p.bobX || 0, +p.bobZ || 8, pel, pplus); }
+        if (fly) { pm._v75t = (pm._v75t || 0) - dt; if (pm._v75t <= 0) { pm._v75t = 0.045; const b = pm._bp || pm.bobber.position; v75Trail(b.x, b.y, b.z, pel, pplus); } }
+        if (!fly && pm._v75fly) { pm._v75fly = false; if (pm._bvis && pm._bf >= 1) v75Land(pm.bobber.position.x, wy, pm.bobber.position.z, pel, pplus); }
+      }
+    } catch (e) { if (V75.err++ < 3) console.warn('v75 fx', e); }
+  };
+}
+
 // ==========================================
 // 16. 초기 실행
 // ==========================================
