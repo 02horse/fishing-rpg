@@ -11356,21 +11356,22 @@ const clogBtn = document.createElement('button'); clogBtn.id = 'chatlog71-btn'; 
 clogBtn.className = 'ctrl-btn'; clogBtn.style.cssText = 'flex:0 0 auto;padding:8px 10px;font-size:13px;white-space:nowrap;order:-3';
 { const inp0 = document.getElementById('chat-input'); if (inp0 && inp0.parentNode) inp0.parentNode.insertBefore(clogBtn, inp0); else document.body.appendChild(clogBtn); }
 V71.cm = (() => { try { const v = localStorage.getItem('chatMode71'); return v == null ? 1 : (+v || 0); } catch (e) { return 1; } })(); // 0 끔 · 1 최근 · 2 전체 기록
-const clogLbl = () => { clogBtn.textContent = ['🔕 채팅', '💬 최근', '📜 기록'][V71.cm]; clogBtn.title = '채팅창: 끔 → 최근 메시지 → 전체 기록'; }; ['pointerdown', 'touchstart'].forEach(ev => clogBtn.addEventListener(ev, e => e.stopPropagation()));
-clogBtn.onclick = e => { e.stopPropagation(); V71.cm = (V71.cm + 1) % 3; V71.chatOpen = V71.cm === 2; try { localStorage.setItem('chatMode71', V71.cm); } catch (e2) { } clogLbl(); say(['🔕 채팅창 숨김 (머리 위 말풍선은 그대로)', '💬 최근 채팅만 잠깐 보여요', '📜 채팅 기록 전체 보기 (스크롤 가능)'][V71.cm]); V71.clog = ''; chatTick(true); };
+const clogLbl = () => { const u = V71.unread || 0; clogBtn.textContent = ['🔕 채팅', '💬 채팅', '📜 크게'][V71.cm] + (V71.cm === 0 && u ? ` (${u})` : ''); clogBtn.style.background = V71.cm === 0 && u ? '#ff7043' : ''; clogBtn.title = '채팅창: 보기 → 크게 보기 → 끄기'; }; ['pointerdown', 'touchstart'].forEach(ev => clogBtn.addEventListener(ev, e => e.stopPropagation()));
+clogBtn.onclick = e => { e.stopPropagation(); V71.cm = (V71.cm + 1) % 3; V71.chatOpen = V71.cm === 2; try { localStorage.setItem('chatMode71', V71.cm); } catch (e2) { } clogLbl(); V71.unread = 0; say(['🔕 채팅창 숨김 — 새 채팅이 오면 버튼에 숫자가 떠요', '💬 채팅창: 형제들이 친 채팅이 최근 5개까지 계속 보여요', '📜 채팅창 크게: 최근 25개를 스크롤해서 봐요'][V71.cm]); clogLbl(); V71.clog = ''; chatTick(true); };
 clogLbl(); V71.chatOpen = V71.cm === 2;
-function chatLine(c) { const k = cardParse(c.text); const nick = esc41(c.nick || '?'), me = currentUser && c.uid === currentUser.uid; const body = k ? `📸 <b style="color:${k.col}">${esc41(k.name)} ${k.cm}cm</b> ${esc41(k.star)} <span style="opacity:.85">(${sizeRef(k.cm)})</span>` : esc41(String(c.text || '').slice(0, 80)); return `<div style="${V71.chatOpen ? '' : 'background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,0));'}padding:1px 6px;border-radius:6px"><b style="color:${me ? '#81d4fa' : '#ffcc80'}">${nick}</b> ${body}</div>`; }
+function chatLine(c) { const k = cardParse(c.text); const nick = esc41(c.nick || '?'), me = currentUser && c.uid === currentUser.uid; const body = k ? `📸 <b style="color:${k.col}">${esc41(k.name)} ${k.cm}cm</b> ${esc41(k.star)} <span style="opacity:.85">(${sizeRef(k.cm)})</span>` : esc41(String(c.text || '').slice(0, 80)); const tm = new Date(c.ts || Date.now()), hm = `${tm.getHours()}:${String(tm.getMinutes()).padStart(2, '0')}`; return `<div style="padding:1px 4px;border-radius:6px${Date.now() - (c.ts || 0) < 4000 ? ';background:rgba(255,213,79,.18)' : ''}"><span style="opacity:.55;font-size:10.5px">${hm}</span> <b style="color:${me ? '#81d4fa' : '#ffcc80'}">${nick}</b> ${body}</div>`; }
 function chatTick(force) {
   const hb = document.querySelector('.hud-bottom'); let bot = 170; try { if (hb) bot = Math.round(window.innerHeight - hb.getBoundingClientRect().top + 6); } catch (e) { }
   const logs = (mp.chatLogs || []).filter(c => c && typeof c.text === 'string' && !c.text.startsWith('§')), now = Date.now(), modal = isModalOpen();
-  const show = mp.roomId && (logs.length || V71.cm === 2) && !modal && !document.body.classList.contains('racing');
+  { const last = logs.length ? logs[logs.length - 1].id : ''; if (last && last !== V71.lastId) { if (V71.lastId && (V71.cm === 0 || modal)) { V71.unread = (V71.unread || 0) + 1; clogLbl(); } V71.lastId = last; } if (V71.cm !== 0 && !modal && V71.unread) { V71.unread = 0; clogLbl(); } }
+  const show = (mp.roomId || V71.cm === 2) && (logs.length || V71.cm === 2) && !modal && !document.body.classList.contains('racing');
   clog.style.bottom = bot + 'px'; clog.style.left = '8px';
   if (show && V71.cm === 2 && !logs.length) { }
   if (!show || V71.cm === 0) { if (clog.style.display !== 'none') clog.style.display = 'none'; return; } clog.style.display = 'flex';
-  const open = V71.chatOpen, list = open ? logs.slice(-25) : logs.filter(c => now - (c.ts || 0) < 25000).slice(-4);
+  const open = V71.chatOpen, list = open ? logs.slice(-25) : logs.slice(-5);
   const sig = open + '|' + list.map(c => c.id).join(',') + (force ? Math.random() : ''); if (sig === V71.clog) return; V71.clog = sig;
-  clog.style.maxHeight = open ? '42vh' : '92px'; clog.style.pointerEvents = open ? 'auto' : 'none'; clog.style.overflowY = open ? 'auto' : 'hidden'; clog.style.background = open ? 'rgba(8,24,36,.82)' : 'transparent'; clog.style.borderRadius = '10px'; clog.style.padding = open ? '6px' : '0'; clog.style.justifyContent = open ? 'flex-start' : 'flex-end';
-  clog.innerHTML = list.length ? list.map(chatLine).join('') : '<div style="opacity:.7;padding:2px 6px">아직 채팅이 없어요</div>'; if (open) clog.scrollTop = clog.scrollHeight;
+  clog.style.maxHeight = open ? '42vh' : '118px'; clog.style.pointerEvents = open ? 'auto' : 'none'; clog.style.overflowY = open ? 'auto' : 'hidden'; clog.style.background = open ? 'rgba(8,24,36,.85)' : 'rgba(8,24,36,.38)'; clog.style.borderRadius = '10px'; clog.style.padding = '5px'; clog.style.justifyContent = open ? 'flex-start' : 'flex-end';
+  clog.innerHTML = list.length ? list.map(chatLine).join('') : `<div style="opacity:.75;padding:2px 6px">${mp.roomId ? '아직 채팅이 없어요' : '👥 방/랭킹에서 형제들과 같은 방에 들어가면 서로 친 채팅이 여기 보여요'}</div>`; if (open) clog.scrollTop = clog.scrollHeight;
 }
 document.head.insertAdjacentHTML('beforeend', '<style>.hud-bottom .bottom-row:first-child .emoji-btn{display:none!important}</style>');
 // PC: 엔터 = 채팅 입력
