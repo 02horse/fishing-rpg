@@ -12510,6 +12510,35 @@ starTargets = function (i) {
   ].forEach(([si, n, R, col, asp, cat]) => { if (si >= 0 && S[si]) v73AddTo(S[si].fish, si, [n, R[0], R[1], R[2], 3, col, asp], cat); });
 }
 
+// ============ 💾 v81 : 저장 안전장치 — 자동 백업 3칸 · 저장 실패 경고 · 백업에서 되돌리기 ============
+const V81 = { warned: false, lastSnap: 0 };
+function v81Snap(force) {
+  try { const n = Date.now(); if (!force && n - V81.lastSnap < 10 * 60000) return; const cur = localStorage.getItem('fishingRpgSave'); if (!cur || cur.length < 200) return; V81.lastSnap = n;
+    const a = JSON.parse(localStorage.getItem('fishSnap81') || '[]').filter(x => x && x.s); if (a[0] && a[0].s === cur) return;
+    a.unshift({ at: n, s: cur }); while (a.length > 3) a.pop(); localStorage.setItem('fishSnap81', JSON.stringify(a)); } catch (e) { }
+}
+{ const _sg81 = saveGame; saveGame = function () { const r = _sg81.apply(this, arguments);
+  try { const j = JSON.stringify(state); localStorage.setItem('fishingRpgSave', j); if (localStorage.getItem('fishingRpgSave') !== j) throw new Error('mismatch'); v81Snap(false); }
+  catch (e) { if (!V81.warned) { V81.warned = true; say('⚠️ 이 화면(브라우저)에서는 저장이 안 되고 있어요 — ⚙️ 설정 → 계정 로그인으로 클라우드 저장을 켜 주세요'); } }
+  return r; }; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { try { saveGame(); v81Snap(true); } catch (e) { } } });
+window.addEventListener('pagehide', () => { try { saveGame(); } catch (e) { } });
+setInterval(() => { try { if (scr !== 'title') saveGame(); } catch (e) { } }, 60000);
+function v81Restore() {
+  let a = []; try { a = JSON.parse(localStorage.getItem('fishSnap81') || '[]'); } catch (e) { }
+  try { const b = JSON.parse(localStorage.getItem('fishingRpgSave_bak') || 'null'); if (b && b.s) a.push({ at: b.at, s: b.s, bak: 1 }); } catch (e) { }
+  const o = mkOv('snap-ov'), box = document.createElement('div'); box.style.cssText = 'background:#0b1e2b;border:2px solid #4fc3f7;border-radius:16px;padding:14px;width:min(92vw,420px);color:#fff'; o.appendChild(box);
+  box.innerHTML = '<b style="font-size:16px">🕘 자동 백업에서 되돌리기</b><div style="font-size:12px;opacity:.75;margin:4px 0 8px">이 기기·이 브라우저에 10분마다 저장된 기록이에요</div>';
+  const sum = s => { try { const st = JSON.parse(s); return `「${st.nickname || '?'}」 Lv.${(st.gr && st.gr.lv) || 1} · 💰${(st.gold || 0).toLocaleString()}G · 🐟${st.totalCaught || 0}마리`; } catch (e) { return '?'; } };
+  if (!a.length) box.insertAdjacentHTML('beforeend', '<div style="padding:10px;opacity:.7">아직 자동 백업이 없어요</div>');
+  a.forEach(x => { const b = document.createElement('button'); b.style.cssText = 'display:block;width:100%;text-align:left;padding:10px;margin:6px 0;border:1px solid #ffffff33;border-radius:12px;background:#12303f;color:#fff;font-size:13px;cursor:pointer'; b.innerHTML = `<b>${new Date(x.at).toLocaleString()}</b>${x.bak ? ' (덮어쓰기 직전)' : ''}<br><span style="opacity:.8">${sum(x.s)}</span>`;
+    b.onclick = () => { if (!confirm('지금 데이터가 이 백업으로 바뀌어요. 계속할까요?')) return; try { bakSave(); const st = JSON.parse(x.s); Object.keys(state).forEach(k => delete state[k]); Object.assign(state, st); localStorage.setItem('fishingRpgSave', JSON.stringify(state)); say('✅ 되돌렸어요! 다시 불러올게요'); setTimeout(() => location.reload(), 900); } catch (e) { say('⚠️ 되돌리기 실패'); } }; box.appendChild(b); });
+  const x = document.createElement('button'); x.textContent = '닫기'; x.style.cssText = 'width:100%;padding:10px;margin-top:6px;border:0;border-radius:12px;background:#455a64;color:#fff;font-weight:900'; x.onclick = () => o.remove(); box.appendChild(x);
+}
+// ☰ 메뉴 → ⚙️ 설정 안 백업 창에 버튼 추가
+{ const _bp81 = backupPanel; backupPanel = function () { const r = _bp81.apply(this, arguments); try { const m = document.getElementById('bk-msg'); if (m && !document.getElementById('bk-snap81')) { const b = document.createElement('button'); b.id = 'bk-snap81'; b.textContent = '🕘 자동 백업에서 되돌리기'; b.style.cssText = 'width:100%;padding:12px;margin-top:8px;border:0;border-radius:12px;background:#ce93d8;font-weight:900;font-size:15px'; b.onclick = () => v81Restore(); m.parentNode.insertBefore(b, m); } } catch (e) { } return r; }; }
+setTimeout(() => v81Snap(true), 8000);
+
 // ==========================================
 // 16. 초기 실행
 // ==========================================
