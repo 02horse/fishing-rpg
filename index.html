@@ -388,6 +388,13 @@ button,.ctrl-btn,.icon-btn{touch-action:manipulation;-webkit-user-select:none;us
   .modal-overlay.npcdlg{align-items:flex-end!important;padding:0!important;background:rgba(5,16,24,.18)!important;backdrop-filter:none!important}
   .modal-overlay.npcdlg .modal-box{height:auto!important;max-height:54vh!important;width:100vw!important;max-width:100vw!important;border-radius:18px 18px 0 0!important}
   .modal-overlay.npcdlg .modal-body{padding:10px}
+  .modal-overlay.npcdlg .modal-box{max-height:68vh!important}
+  .modal-header,.modal-tabs{flex:none!important}
+  .modal-tabs{flex-wrap:wrap!important;overflow:visible!important;gap:5px!important;padding:7px 8px!important}
+  .modal-tabs .tab-btn{flex:1 1 auto;border-radius:10px!important;border:1px solid var(--panel-border)!important;background:rgba(255,255,255,.04)!important;padding:8px 10px!important;font-size:12.5px!important;min-height:36px}
+  .modal-tabs .tab-btn.active{background:rgba(79,195,247,.18)!important;border-color:var(--accent)!important}
+  .npc-say{padding:7px 10px!important;font-size:12px!important;gap:8px!important}
+  .npc-say > div:first-child{font-size:22px!important}
 }
 @media (orientation:landscape) and (max-height:520px){
   .modal-overlay.npcdlg .modal-box{max-height:72vh!important;width:min(100vw,640px)!important;border-radius:16px 16px 0 0!important}
@@ -1134,6 +1141,7 @@ async function syncPlayerState(force = false, catchEvent = null) {
     rc: (() => { try { return RACE && RACE.st !== 'done' ? 1 : 0; } catch (e) { return 0; } })(),
     rodLv: state.gear.rod,
     rk: rodLookKey(),
+    aq: aquaPayload(),
     ht: (state.house && state.house.tier) || 0,
     emo: myEmote ? myEmote.id : '',
     emoT: myEmote ? myEmote.ts : 0,
@@ -2027,11 +2035,11 @@ function updateTopHUD() {
   if (q) {
     const curP = Math.min(q.target, state.quests.progress[q.id] || 0);
     const done = curP >= q.target;
-    questEl.textContent = `📜 ${q.title} (${curP}/${q.target})${done ? ' ❗보상' : ''}`;
+    questEl.textContent = done ? '📜 보상 받기!' : `📜 ${curP}/${q.target}`; questEl.title = q.title;
     questEl.className = 'hud-quest' + (done ? ' done' : '');
   }
   goldEl.textContent = `💰 ${state.gold.toLocaleString()} G`;
-  gearEl.textContent = `🪣 ${state.inv.length}마리 · 대 Lv.${state.gear.rod} ${state.rodBroken ? '💥부러짐(R)' : '🔧' + Math.ceil(state.rodHp) + '%'}`;
+  gearEl.textContent = `🪣${state.inv.length} · ${state.rodBroken ? '💥수리(R)' : '🔧' + Math.ceil(state.rodHp) + '%'}`;
 }
 
 document.getElementById('hud-quest').onclick = () => openModal('quest');
@@ -3236,11 +3244,11 @@ function updateEnvironment(dt){
   const rv=ENV.rainI>0.03&&!inInterior;rainLines.visible=rv;
   if(rv){rainLines.position.copy(camera.position);const n=Math.floor(RN*Math.min(1,ENV.rainI));for(let i=0;i<n;i++){const b=rainBase[i];b[1]-=(26+(i%5)*3)*dt;if(b[1]<-4)b[1]+=24;const o=i*6;rainPos[o]=b[0];rainPos[o+1]=b[1];rainPos[o+2]=b[2];rainPos[o+3]=b[0]+0.2;rainPos[o+4]=b[1]+0.8;rainPos[o+5]=b[2];}rainGeo.setDrawRange(0,n*2);rainGeo.attributes.position.needsUpdate=true;rainLines.material.opacity=0.25+0.3*Math.min(1,ENV.rainI);}
   ENV.bt-=dt;if(ENV.bt<=0){ENV.bt=0.5;const ph2=phaseOf(ENV.clock),h=Math.floor(ENV.clock),m=Math.floor((ENV.clock%1)*60/10)*10;
-    let t=`${ph2.ic} ${ph2.n} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} · ${W.ic} ${W.n}`;
-    t+=` · 🌊 ${tideName()}`;{const B=getBuff();if(B.name)t+=`<br>${B.name} ${Math.ceil(B.left)}초`;if(ENV.frenzy>0)t+=`<br><span style="color:#ff8a65">🐟 떼 입질 ${Math.ceil(ENV.frenzy)}초 · 콤보 ${ENV.combo}</span>`;}
+    let t=`${ph2.ic} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} · ${W.ic} ${W.n}`;
+    t+=` · 🌊 ${tideName()}`;{const B=getBuff();if(B.name)t+=`<br>${B.name} ${Math.ceil(B.left/60)}분`;if(ENV.frenzy>0)t+=`<br><span style="color:#ff8a65">🐟 떼 입질 ${Math.ceil(ENV.frenzy)}초 · 콤보 ${ENV.combo}</span>`;}
     if(scr==='play'){const E=envBonus(),tg=[];{const bs=BOSSES.find(b=>b.spot===spot);if(bs&&bossAvail(bs))tg.push('👹주인 출몰');}if(E.rare>1.05)tg.push('대물↑');if(E.bite<0.95)tg.push('입질↑');if(E.diff>1.05)tg.push('난이도↑');if(ENV.dayl<0.55)tg.push('💡집어등');if(tg.length)t+=`<br><span style="color:#ffe082">${tg.join(' · ')}</span>`;}
-    if(scr==='play'){const sx=STYLES[curStyle()];t+=`<br>${sx.ic} ${sx.n} <span style="color:#9ec0cf">(F 변경)</span>`;if(onBoat){const r=Math.max(0,Math.ceil((boatUntil-Date.now())/1000));t+=r>86400?'<br>🚢 내 배 · 시간 무제한':`<br>🚢 승선시간 ${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`;}}
-    envBadge.innerHTML=t+'<br><span style="color:#9ec0cf;font-size:11px">탭하면 입질/미끼/보스 안내</span>';}
+    if(scr==='play'){if(onBoat){const r=Math.max(0,Math.ceil((boatUntil-Date.now())/1000));t+=r>86400?'<br>🚢 내 배 · 시간 무제한':`<br>🚢 승선시간 ${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`;}}
+    envBadge.innerHTML=t;envBadge.title='탭하면 입질/미끼/보스 안내';}
 }
 
 // ===== 콘텐츠 확장 =====
@@ -3312,8 +3320,8 @@ function onCatchExtras(c,price){
 function refreshAquarium3D(){if(!aqFish)return;while(aqFish.children.length)aqFish.remove(aqFish.children[0]);
  state.aqua.fish.slice(0,8).forEach((f,i)=>{const m=createFishMesh(f.color,Math.max(10,f.cm*0.5),f.asp,f.name);const bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new THREE.Vector3());m.scale.setScalar(0.55/Math.max(0.01,sz.x));m.userData={a:i*0.8,sp:0.5+(i%3)*0.2,y:-0.1+(i%4)*0.28};aqFish.add(m);});}
 function aquaTick(t){if(!aqFish)return;aqFish.children.forEach(m=>{const d=m.userData,a=t*d.sp+d.a;m.position.set(Math.cos(a)*0.95,d.y+Math.sin(t+d.a)*0.06,Math.sin(a)*0.35);m.rotation.y=-a+Math.PI;});}
-const aquaIncome=()=>Math.floor(state.aqua.fish.reduce((a,f)=>a+f.price,0)*0.02);
-const aquaPending=()=>Math.floor(Math.min(30,(Date.now()-state.aqua.last)/60000)*aquaIncome());
+const aquaIncome=()=>Math.floor(state.aqua.fish.reduce((a,f)=>a+f.price,0)*0.006);
+const aquaPending=()=>Math.floor(Math.min(60,(Date.now()-state.aqua.last)/60000)*aquaIncome());
 // --- 요리
 const RECIPES={1:{n:'🍢 생선구이',reel:0.10,bite:1,rare:1,size:1,dur:180,d:'릴 속도 +10%'},2:{n:'🍲 얼큰 매운탕',reel:0,bite:0.88,rare:1,size:1.1,dur:240,d:'입질 대기 -12% · 크기 +10%'},3:{n:'🍣 특선 회 한 상',reel:0.05,bite:1,rare:1.25,size:1,dur:300,d:'대물 확률 ×1.25 · 릴 +5%'}};
 // --- 대회/선물
@@ -3381,7 +3389,7 @@ function renderExtraModal(){
   mFooterEl.innerHTML=`<span style="font-size:12.5px;color:var(--muted)">${B.name?`현재 버프: <b>${B.name}</b> (${Math.ceil(B.left)}초 남음)`:'현재 버프 없음 · 새 요리는 기존 버프를 대체해요'}</span>`;
  }else if(currentModal==='aquarium'){
   mTitleEl.innerHTML='🐠 수족관 (전시 · 관람 수입)';const A=state.aqua,pend=aquaPending();
-  mBodyEl.appendChild(xCard(`🏦 전시 ${A.fish.length}/8 · 분당 수입 ${aquaIncome()}G`,`관람 수입은 최대 30분치까지 쌓여요. 비싼 물고기를 전시할수록 수입이 늘어요.`));
+  mBodyEl.appendChild(xCard(`🏦 전시 ${A.fish.length}/8 · 분당 수입 ${aquaIncome()}G`,`관람 수입은 최대 60분치까지 쌓여요. 수족관 안 내 수조에 전시돼서 형제들도 구경할 수 있어요. 비싼 물고기를 전시할수록 수입이 늘어요.`));
   A.fish.forEach((f,i)=>{const c=xCard(`${dot(f.color)} ${f.name} (${f.cm}cm)`,`가치 ${f.price}G`,`<button class="action-sm secondary">회수</button>`);c.querySelector('button').onclick=()=>{A.last=A.last+0;state.inv.push({...f,uid:Date.now()+Math.random()});A.fish.splice(i,1);saveGame();refreshAquarium3D();renderModal();};mBodyEl.appendChild(c);});
   state.inv.map((it,i)=>({it,i})).filter(o=>!o.it.sp).slice().reverse().forEach(({it,i})=>{const full=A.fish.length>=8;const c=xCard(`${dot(it.color)} ${it.name} (${it.cm}cm)`,`가치 ${it.price}G`,`<button class="action-sm" ${full?'disabled':''}>전시</button>`);c.querySelector('button').onclick=()=>{if(A.fish.length===0)A.last=Date.now();else{state.gold+=aquaPending();A.last=Date.now();}A.fish.push({name:it.name,cm:it.cm,color:it.color,asp:it.asp,price:it.price,weight:it.weight,power:it.power,spot:it.spot});state.inv.splice(i,1);saveGame();refreshAquarium3D();renderModal();};mBodyEl.appendChild(c);});
   mFooterEl.innerHTML=`<span style="font-size:13px;color:var(--muted)">쌓인 수입: <b style="color:var(--gold)">${pend}G</b></span><button class="action-sm gold" id="aq-claim" ${pend<=0?'disabled':''}>수입 받기</button>`;
@@ -6809,8 +6817,8 @@ setInterval(() => { if (isModalOpen() && currentModal === 'sbops') renderModal()
 const BAR = { x: -24, z: -36 };
 state.bar = Object.assign({ herb: 0, gin: 0, drinks: 0, recent: [] }, state.bar || {});
 const NOTICE = {
-  id: 'n6', date: '2026-12-02', title: '📢 업데이트 공지',
-  items: ['🏝️ 섬 Lv.1~4: 섬 관리판(선착장 앞)에서 확장하면 북쪽 숲·서쪽 언덕·동쪽 곶이 실제로 붙어요 — 🌴과수원(열매 버프) · 🦀통발 · 🛏️해먹 휴식 · 🗼등대 · 💎매일 보물 파기 · 🐚조개/진주 줍기', '🏠 오두막 → 🏠통나무집(Lv4) → 🏡2층 집(Lv5) 증축, 집에서 쉬면 20분 버프', '📨 형제 섬 초대: 관리판 → 형제 초대 → 수락하면 연락선 타고 와서 같이 조개 줍고 데크에서 같이 낚시', '🎣 낚시 방식 밸런스: 찌·원투 입질 빨라짐, 에깅 템포↑, 루어는 살짝 하향 (찌 희귀 +8%) · 찌/원투에 🎭 페이크 입질 — 톡톡은 참고 "쑤욱"에 챔질!', '⭐ 별 높을수록 더 거칠고 더 비싸게, 낮을수록 싸게 (★1 ×0.7 ~ ★10 ×3.0)', '🌙 미스터리 낚시터: 게임 시계 밤 11시~새벽 2시에 열려요 (게임 1시간 = 실제 1분)', '🏷️ 낚시방에 낚싯대·릴 모델 35종 (입문~마스터 · 대물/희귀/속공/안정 · 고속/드랙/밸런스)', '✨ 낚싯대 강화 +3/+6/+9/+10마다 외형 변화, 각성 속성은 던질 때 바람·불·얼음·번개 효과 — 형제들 화면에도 보여요', '💬 채팅 입력칸 옆 버튼으로 채팅창 끔/최근/전체 기록 · PC는 Enter로 바로 채팅 · 자랑 카드에 크기 비교 · 모바일 도감 등 창 크기 축소 · 🎭 모션은 ☰ 메뉴로']
+  id: 'n7', date: '2026-12-02', title: '📢 업데이트 공지',
+  items: ['🐠 수족관: 각자 전시한 물고기가 자기 수조에 — 형제가 같이 들어오면 서로의 수조가 보여요 (수조 앞에서 구경)', '🌦️ 날씨는 5~12분마다 바뀌어요 (폭풍은 짧게)', '🎪 이벤트 센터 탭 18개 → 대회·대결 / 모험 / 마을·섬 / 성장 4묶음', '🏘️ 마을 광장 최적화(움직이지 않는 건물 묶어 그리기 · 먼 주민 숨기기) · 상단 정보줄 간소화 · 모바일 낚시방 탭 누르기 쉽게', '💰 경제 조정: 수족관 수입 ↓(분당 0.6% · 60분 보관) · 조개/통발 주기 ↑',  '🏝️ 섬 Lv.1~4: 섬 관리판(선착장 앞)에서 확장하면 북쪽 숲·서쪽 언덕·동쪽 곶이 실제로 붙어요 — 🌴과수원(열매 버프) · 🦀통발 · 🛏️해먹 휴식 · 🗼등대 · 💎매일 보물 파기 · 🐚조개/진주 줍기', '🏠 오두막 → 🏠통나무집(Lv4) → 🏡2층 집(Lv5) 증축, 집에서 쉬면 20분 버프', '📨 형제 섬 초대: 관리판 → 형제 초대 → 수락하면 연락선 타고 와서 같이 조개 줍고 데크에서 같이 낚시', '🎣 낚시 방식 밸런스: 찌·원투 입질 빨라짐, 에깅 템포↑, 루어는 살짝 하향 (찌 희귀 +8%) · 찌/원투에 🎭 페이크 입질 — 톡톡은 참고 "쑤욱"에 챔질!', '⭐ 별 높을수록 더 거칠고 더 비싸게, 낮을수록 싸게 (★1 ×0.7 ~ ★10 ×3.0)', '🌙 미스터리 낚시터: 게임 시계 밤 11시~새벽 2시에 열려요 (게임 1시간 = 실제 1분)', '🏷️ 낚시방에 낚싯대·릴 모델 35종 (입문~마스터 · 대물/희귀/속공/안정 · 고속/드랙/밸런스)', '✨ 낚싯대 강화 +3/+6/+9/+10마다 외형 변화, 각성 속성은 던질 때 바람·불·얼음·번개 효과 — 형제들 화면에도 보여요', '💬 채팅 입력칸 옆 버튼으로 채팅창 끔/최근/전체 기록 · PC는 Enter로 바로 채팅 · 자랑 카드에 크기 비교 · 모바일 도감 등 창 크기 축소 · 🎭 모션은 ☰ 메뉴로']
 };
 function noticeKey() { return new Date().toDateString(); }
 function showNotice(force) {
@@ -11013,7 +11021,7 @@ const ITRAPF = [['꽃게', 14, 26, 120, '#d84315'], ['돌게', 8, 14, 60, '#6d4c
 const IHOUSE = { 4: 60000, 5: 150000 };
 const ITREE = [[-6, -38], [0, -43], [6, -37.5]];
 const IREST = { x: -31, z: -18 }, ITREA = { x: 30, z: -18 }, ILIGHT = { x: 36, z: -27 };
-const IFRUIT_T = 30 * 60000, ITRAP_T = 15 * 60000, IREST_CD = 60 * 60000;
+const IFRUIT_T = 30 * 60000, ITRAP_T = 25 * 60000, IREST_CD = 60 * 60000;
 const islV = () => (ISL.visit ? ISL.visit.d : state.is);
 const islIL = () => Math.max(1, Math.min(4, islV().il || 1));
 const islVisit = () => !!ISL.visit;
@@ -11111,7 +11119,7 @@ function v71PickShell(s) {
 // 🦀 통발
 function v71TrapAct(i) {
   const I = state.is, t = I.tr[i] || 0, now = Date.now();
-  if (!t) { if (state.gold < 30) { say('🦀 미끼값 30G가 필요해요'); return; } state.gold -= 30; I.tr[i] = now; saveGame(); updateTopHUD(); try { sfx('thump'); } catch (e) { } v70Ripple(ICX + ITRAP[i][2], ICZ + ITRAP[i][3], 1); say('🦀 통발을 던졌다! 15분 뒤에 걷어요 (미끼 -30G)'); return; }
+  if (!t) { if (state.gold < 30) { say('🦀 미끼값 30G가 필요해요'); return; } state.gold -= 30; I.tr[i] = now; saveGame(); updateTopHUD(); try { sfx('thump'); } catch (e) { } v70Ripple(ICX + ITRAP[i][2], ICZ + ITRAP[i][3], 1); say('🦀 통발을 던졌다! 25분 뒤에 걷어요 (미끼 -30G)'); return; }
   if (now - t < ITRAP_T) { say(`🦀 아직 비어 있어요 · ${Math.ceil((ITRAP_T - (now - t)) / 60000)}분 남음`); return; }
   const n = 1 + (Math.random() < 0.55 ? 1 : 0) + (Math.random() < 0.2 ? 1 : 0), got = [];
   for (let k = 0; k < n; k++) { const r = Math.random(), f = r < 0.03 ? ITRAPF[3] : r < 0.1 ? ITRAPF[2] : r < 0.25 ? ITRAPF[4] : r < 0.6 ? ITRAPF[0] : r < 0.85 ? ITRAPF[1] : ITRAPF[5]; const cm = Math.round(f[1] + (f[2] - f[1]) * Math.random()), price = Math.round(f[3] * (0.7 + 0.6 * (cm - f[1]) / Math.max(1, f[2] - f[1]))); state.inv.push({ uid: Date.now() + Math.random(), spot: A_ISL, name: '🦀 ' + f[0], cm, weight: 2, power: 1, color: f[4], asp: 0.4, sp: null, price }); got.push(`${f[0]} ${cm}cm`); }
@@ -11235,7 +11243,7 @@ islTick = function (dt) {
   if (ISL.fire) { ISL.fire.scale.set(1 + Math.sin(V70.t * 13) * 0.12, 1 + Math.sin(V70.t * 9) * 0.2, 1); }
   if (ISL.treaX) ISL.treaX.visible = vis || state.is.td !== new Date().toDateString();
   // 조개
-  if (!ISL.shells) ISL.shells = []; ISL.shT = (ISL.shT == null ? 0 : ISL.shT) - dt; if (ISL.shT <= 0 && ISL.shells.length < 5) { ISL.shT = ISL.shells.length < 3 ? 2 : 40; v71Shell(); }
+  if (!ISL.shells) ISL.shells = []; ISL.shT = (ISL.shT == null ? 0 : ISL.shT) - dt; if (ISL.shT <= 0 && ISL.shells.length < 5) { ISL.shT = ISL.shells.length < 3 ? 2 : 90; v71Shell(); }
   ISL.shells.forEach((s, i) => { const r = s.m.userData.ring; if (r) { r.scale.setScalar(1 + (Math.sin(V70.t * 3 + i) + 1) * 0.15); } });
   // 라벨
   ISL.labT -= dt; if (ISL.labT <= 0) { ISL.labT = 2;
@@ -11381,6 +11389,131 @@ function emoPanel() {
 { const _et71 = enterTown; enterTown = function () { const r = _et71.apply(this, arguments); try { if (inInterior !== 'isl') { if (ISL.built) islDispose(); ISL.visit = null; } } catch (e) { } return r; }; }
 // ---------- ⏱️ v71 매 프레임 ----------
 { const _ct71 = contentTick; contentTick = function (dt) { const r = _ct71.apply(this, arguments); try { V71.t += dt; fkTick(dt); v71RodFx(dt); V71.ct = (V71.ct || 0) - dt; if (V71.ct <= 0) { V71.ct = 0.4; chatTick(); if (V71.inv && Date.now() > V71.inv.until) { V71.inv = null; ivBar.style.display = 'none'; } } V71.lastPh = ph; } catch (e) { if (V71.err++ < 3) console.warn('v71', e); } return r; }; }
+
+// ============ 🧩 v72 : 수족관 공유 전시 · 날씨 주기 · 🎪 탭 정리 · 마을 최적화 ============
+const V72 = { t: 0, err: 0 };
+// ---------- 🌦️ 날씨: 5~12분마다 (폭풍은 짧게) ----------
+{ const _rw72 = rollWeather; rollWeather = function () { const r = _rw72.apply(this, arguments); try { ENV.wTimer = ENV.weather === 'storm' ? 150 + Math.random() * 120 : 300 + Math.random() * 420; } catch (e) { } return r; }; }
+try { if (ENV.wTimer < 200) ENV.wTimer = 300; } catch (e) { }
+
+// ---------- 🐠 수족관: 각자 전시한 물고기를 각자 수조에 — 형제들에게도 보임 ----------
+function aquaPayload() { try { if (inInterior !== 'aquarium') return undefined; return state.aqua.fish.slice(0, 8).map(f => [String(f.name).replace(/[~^]/g, ''), f.cm, f.color, f.asp, f.price].join('~')).join('^') || '-'; } catch (e) { return undefined; } }
+function aquaParse(s) { if (!s || s === '-') return []; return String(s).split('^').slice(0, 8).map(x => { const p = x.split('~'); return { name: p[0], cm: +p[1] || 20, color: /^#[0-9a-f]{6}$/i.test(p[2]) ? p[2] : '#90a4ae', asp: +p[3] || 0.3, price: +p[4] || 0 }; }); }
+const AQ = { tanks: [null, null, null], deco: null, sig: ['', '', ''], lab: [{}, {}, {}], X: [-4.4, 0, 4.4] };
+function aqOwners() {
+  const out = [{ uid: duMe(), nick: (state.nickname || '나'), fish: state.aqua.fish.slice(0, 8), me: true }];
+  try { Object.keys(mp.peers || {}).sort().forEach(uid => { const p = mp.peers[uid]; if (!p || uid === duMe() || out.length >= 3) return; if (p.scr === 'town' && (p.room || '') === 'aquarium' && Date.now() - (p.updatedAt || Date.now()) < 30000 && p.aq != null) out.push({ uid, nick: p.nickname || '형제', fish: aquaParse(p.aq) }); }); } catch (e) { }
+  return out;
+}
+function aqTick(dt) {
+  const I = INTERIORS.aquarium; if (!I || inInterior !== 'aquarium') return;
+  if (!AQ.deco) { AQ.deco = [[], [], []]; I.grp.children.forEach(c => { if (c.type !== 'Group' || c.userData.aq72) return; if (Math.abs(c.position.z - (I.cz - 4.3)) < 1.0 && c.position.y > 0.9 && c.position.y < 3.3) { let k = 0, bd = 9; AQ.X.forEach((x, i) => { const d = Math.abs(c.position.x - (I.cx + x)); if (d < bd) { bd = d; k = i; } }); if (bd < 2.2) AQ.deco[k].push(c); } }); }
+  V72.aqT = (V72.aqT || 0) - dt;
+  if (V72.aqT <= 0) { V72.aqT = 1; const O = aqOwners();
+    for (let k = 0; k < 3; k++) { const o = O[k], sig = o ? o.uid + '|' + o.fish.map(f => f.name + f.cm).join(',') : '';
+      if (sig !== AQ.sig[k]) { AQ.sig[k] = sig; if (AQ.tanks[k]) v70Rm(AQ.tanks[k]); AQ.tanks[k] = null;
+        if (o && o.fish.length) { const g = new THREE.Group(); g.userData.aq72 = 1; g.position.set(I.cx + AQ.X[k], 1.95, I.cz - 4.3); I.grp.add(g);
+          o.fish.forEach((f, i) => { try { const m = createFishMesh(f.color, Math.max(10, f.cm * 0.5), f.asp, f.name); const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()); const L = Math.max(0.32, Math.min(1.35, 0.3 + f.cm / 160)); m.scale.setScalar(L / Math.max(0.01, sz.x)); m.userData = { a: i * 1.3, sp: 0.35 + (i % 3) * 0.12, y: -0.7 + (i % 4) * 0.42, r: 1.2 - L * 0.35 }; g.add(m); } catch (e) { } });
+          AQ.tanks[k] = g; }
+        (AQ.deco[k] || []).forEach(c => { c.visible = !(o && o.fish.length); }); }
+      const lab = AQ.lab[k], sum = o ? o.fish.reduce((a, f) => a + (f.price || 0), 0) : 0;
+      v70Lab(lab, I.grp, I.cx + AQ.X[k], 3.55, I.cz - 4.0, o ? o.uid + o.fish.length + sum : 'empty', o ? `🐠 ${String(o.nick).slice(0, 8)}의 수조` : '🐠 빈 수조', o ? (o.fish.length ? `${o.fish.length}마리 · 가치 ${sum.toLocaleString()}G` : '아직 전시한 물고기가 없어요') : '형제가 들어오면 그 형제 전시가 보여요', null, o && o.me ? '#4fc3f7' : '#ffcc80', 0.62);
+    }
+    V72.aqO = O;
+  }
+  const t = V70.t; AQ.tanks.forEach(g => { if (!g) return; g.children.forEach(m => { const d = m.userData, a = t * d.sp + d.a; m.position.set(Math.cos(a) * d.r, d.y + Math.sin(t * 1.3 + d.a) * 0.07, Math.sin(a) * 0.38); m.rotation.y = -a + Math.PI; }); });
+}
+function aqView(k) {
+  const o = (V72.aqO || [])[k]; if (!o) { say('🐠 빈 수조예요'); return; } if (o.me) { openModal('aquarium'); return; }
+  const { o: ov, b } = v70Ov(`🐠 ${esc41(o.nick)}의 수조`, o.fish.length ? o.fish.map(f => `<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff14"><span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${f.color};margin-right:6px"></span>${esc41(f.name)} <b>${f.cm}cm</b> <span style="opacity:.75">(${sizeRef(f.cm)})</span></span><span style="color:#ffd54f">${(f.price || 0).toLocaleString()}G</span></div>`).join('') : '<div style="opacity:.8">아직 전시한 물고기가 없어요</div>');
+  v70Row(b, [['닫기', () => ov.remove(), false, '#90a4ae']]);
+}
+{ const _gn72 = getNearTownInteractable; getNearTownInteractable = function () {
+  if (scr === 'town' && inInterior === 'aquarium' && !WS.cur && !v70OvOpen() && seatedSeatIdx === -1) { const I = INTERIORS.aquarium; let best = null, bd = 1.7; AQ.X.forEach((x, k) => { const d = Math.hypot(playerPos.x - (I.cx + x), playerPos.z - (I.cz - 3.05)); if (d < bd) { bd = d; best = k; } });
+    if (best != null) { const o = (V72.aqO || [])[best]; const base = _gn72.apply(this, arguments); if (base && base.type === 'npc') return base; return { type: 'v72', label: o ? (o.me ? '🐠 내 수조 · 전시 관리' : `🔍 ${String(o.nick).slice(0, 8)}의 수조 구경`) : '🐠 빈 수조', act: () => aqView(best) }; } }
+  return _gn72.apply(this, arguments);
+}; }
+
+// ---------- 🎪 이벤트 센터: 18개 탭 → 4개 묶음 ----------
+const EVCAT = [
+  ['🏆', '대회·대결', [['tour', '🏆 대회'], ['duel', '🥊 형제대결'], ['race', '🏁 레이스'], ['riv', '🧑‍🎣 라이벌'], ['wg', '⚖️ 무게']]],
+  ['🗺️', '모험', [['exp', '⛵ 원정·탐사'], ['dg', '🕳️ 던전'], ['boss', '🐋 보스'], ['tre', '🧭 보물'], ['area', '🗺️ 지역']]],
+  ['🏘️', '마을·섬', [['vil', '🏗️ 마을'], ['isl', '🏝️ 섬'], ['mst', '🥋 사부'], ['hr', '🤖 해룡'], ['story', '📜 이야기']]],
+  ['📈', '성장', [['gr', '📈 성장'], ['rod', '🎣 낚싯대'], ['sea', '❄️ 시즌']]]
+];
+const evCatOf = tab => Math.max(0, EVCAT.findIndex(c => c[2].some(s => s[0] === tab)));
+(function () {
+  try {
+    const old = EVP.el.firstChild; if (!old) return; old.style.display = 'none';
+    const nav = document.createElement('div'); nav.id = 'evnav72'; nav.style.cssText = 'background:#0b1a22;padding:6px 6px 4px;display:flex;flex-direction:column;gap:5px;flex:none';
+    EVP.el.insertBefore(nav, old); V72.nav = nav; evNav();
+  } catch (e) { console.warn('evnav', e); }
+})();
+function evNav() {
+  const nav = V72.nav; if (!nav) return; const ci = evCatOf(EVP.tab);
+  nav.innerHTML = `<div style="display:flex;gap:4px">${EVCAT.map((c, i) => `<button data-c="${i}" style="flex:1;padding:8px 2px;border:0;border-radius:9px;font-weight:900;font-size:12.5px;cursor:pointer;background:${i === ci ? '#ffd54f' : '#163242'};color:${i === ci ? '#222' : '#cfe3ec'}">${c[0]} ${c[1]}</button>`).join('')}</div><div style="display:flex;gap:4px;flex-wrap:wrap">${EVCAT[ci][2].map(([k, l]) => `<button data-t="${k}" style="padding:5px 9px;border-radius:14px;border:1px solid ${k === EVP.tab ? '#ffd54f' : '#ffffff22'};background:${k === EVP.tab ? '#ffd54f22' : 'transparent'};color:${k === EVP.tab ? '#ffe082' : '#b0c7d3'};font-size:12px;font-weight:800;cursor:pointer">${l}</button>`).join('')}</div>`;
+  nav.querySelectorAll('[data-c]').forEach(b => b.onclick = e => { e.stopPropagation(); EVP.tab = EVCAT[+b.dataset.c][2][0][0]; evRender(); });
+  nav.querySelectorAll('[data-t]').forEach(b => b.onclick = e => { e.stopPropagation(); EVP.tab = b.dataset.t; evRender(); });
+}
+{ const _er72 = evRender; evRender = function () { const r = _er72.apply(this, arguments); try { if (EVP.open) evNav(); } catch (e) { } return r; }; }
+
+// ---------- 🏘️ 마을 광장 최적화: 움직이지 않는 건물·소품을 재질별로 묶어서 그리기 ----------
+function v72MergeList(list, parent) {
+  // 텍스처 있는 건 (텍스처+색) 별로, 텍스처 없는 건 색을 정점색으로 구워서 (거칠기·금속감) 별로 하나로 합침
+  try {
+    const buckets = new Map(), M = new THREE.Matrix4(); parent.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(parent.matrixWorld).invert();
+    list.forEach(o => { const m = o.material, base = (o.castShadow ? 1 : 0) + '|' + (o.receiveShadow ? 1 : 0) + '|' + m.side + '|' + (m.flatShading ? 1 : 0);
+      const key = m.map ? 'map|' + m.map.uuid + '|' + m.color.getHexString() + '|' + m.roughness + '|' + m.metalness + '|' + base + (o.geometry.attributes.uv ? 'u' : 'x') : 'vc|' + Math.round(m.roughness * 5) + '|' + Math.round(m.metalness * 5) + '|' + base;
+      let bk = buckets.get(key); if (!bk) { bk = { m, vc: !m.map, o: [], cast: o.castShadow, recv: o.receiveShadow }; buckets.set(key, bk); } bk.o.push(o); });
+    const made = [], kill = [];
+    buckets.forEach(bk => {
+      if (bk.o.length < 2) return; let n = 0; const geos = [];
+      bk.o.forEach(o => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld)); if (!g.attributes.normal) g.computeVertexNormals(); g.userData.c = o.material.color; g.userData.vc = o.material.vertexColors && g.attributes.color && g.attributes.color.itemSize >= 3 ? g.attributes.color : null; geos.push(g); n += g.attributes.position.count; });
+      if (!(n > 0) || n > 600000) { geos.forEach(g => g.dispose()); return; }
+      const hasUv = !bk.vc && geos.every(g => g.attributes.uv && g.attributes.uv.itemSize === 2); if (!bk.vc && !hasUv) { geos.forEach(g => g.dispose()); return; }
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = bk.vc ? new Float32Array(n * 3) : null, uv = hasUv ? new Float32Array(n * 2) : null; let off = 0;
+      geos.forEach(g => { const c = g.attributes.position.count; pos.set(g.attributes.position.array.subarray(0, c * 3), off * 3); nor.set(g.attributes.normal.array.subarray(0, c * 3), off * 3);
+        if (col) { const C = g.userData.c, V = g.userData.vc; for (let i = 0; i < c; i++) { const j = (off + i) * 3; if (V) { col[j] = C.r * V.getX(i); col[j + 1] = C.g * V.getY(i); col[j + 2] = C.b * V.getZ(i); } else { col[j] = C.r; col[j + 1] = C.g; col[j + 2] = C.b; } } }
+        if (uv) uv.set(g.attributes.uv.array.subarray(0, c * 2), off * 2); off += c; g.dispose(); });
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.computeBoundingSphere();
+      const mt = bk.vc ? new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, roughness: bk.m.roughness, metalness: bk.m.metalness, side: bk.m.side, flatShading: !!bk.m.flatShading }) : bk.m;
+      const mesh = new THREE.Mesh(geo, mt); mesh.castShadow = bk.cast; mesh.receiveShadow = bk.recv; mesh.userData.merged72 = 1; made.push(mesh); bk.o.forEach(o => kill.push(o));
+    });
+    if (!made.length) return 0;
+    kill.forEach(o => { if (o.parent) o.parent.remove(o); try { o.geometry.dispose(); } catch (e) { } });
+    made.forEach(m => parent.add(m)); return kill.length - made.length;
+  } catch (e) { if (V72.err++ < 3) console.warn('merge72', e); return 0; }
+}
+function v72TownCands() {
+  const ex = new Set([V70G, townWaterMesh].filter(Boolean)); try { NPCS.forEach(n => { if (n.rig && n.rig.root) ex.add(n.rig.root); }); } catch (e) { } try { if (mstRig) ex.add(mstRig.root); } catch (e) { } try { ORE_SPOTS.forEach(o => { if (o.m) ex.add(o.m); }); } catch (e) { } try { VIL.g.forEach(g => ex.add(g)); } catch (e) { }
+  const out = []; townGroup.updateMatrixWorld(true);
+  townGroup.traverse(o => {
+    if (o.isMesh !== true || o.isSkinnedMesh || o.isInstancedMesh) return; const m = o.material; if (!m || Array.isArray(m) || !m.isMeshStandardMaterial || m.transparent || m.alphaMap || m.normalMap || m.bumpMap || m.wireframe || (m.emissive && m.emissive.getHex() !== 0) || !o.geometry || !o.geometry.attributes.position || o.morphTargetInfluences) return;
+    for (let p = o; p && p !== townGroup; p = p.parent) { if (ex.has(p) || p.visible === false) return; }
+    out.push({ o, e: o.matrixWorld.elements.slice(), c: m.color.getHex() });
+  });
+  return out;
+}
+function v72TownTick(dt) {
+  if (V72.townDone || scr !== 'town' || inInterior) return;
+  V72.tt = (V72.tt || 0) + dt;
+  if (!V72.cand && V72.tt > 2.5) { V72.cand = v72TownCands(); V72.tc = V72.tt; return; }
+  if (V72.cand && V72.tt - V72.tc > 2.0) {
+    const ok = V72.cand.filter(c => { const e = c.o.matrixWorld.elements; for (let i = 0; i < 16; i++) if (Math.abs(e[i] - c.e[i]) > 1e-5) return false; if (c.o.material.color.getHex() !== c.c) return false; for (let p = c.o; p && p !== townGroup; p = p.parent) if (p.visible === false) return false; return !!c.o.parent; }).map(c => c.o);
+    const saved = v72MergeList(ok, townGroup); V72.townDone = true; V72.cand = null; V72.saved = saved;
+  }
+}
+
+// 멀리 있는 주민(사람 모델)은 잠깐 숨겨서 그리는 양 줄이기
+V72.far = new Set();
+function v72NpcLod(dt) {
+  V72.lod = (V72.lod || 0) - dt; if (V72.lod > 0) return; V72.lod = 0.5;
+  const on = scr === 'town' && !inInterior, R2 = IS_MOBILE ? 46 : 60;
+  NPCS.forEach(n => { const r = n.rig && n.rig.root; if (!r || r.parent !== townGroup) return; const far = on && Math.hypot(r.position.x - playerPos.x, r.position.z - playerPos.z) > R2;
+    if (far && r.visible) { r.visible = false; V72.far.add(r); } else if (!far && V72.far.has(r)) { r.visible = true; V72.far.delete(r); } });
+}
+// ---------- ⏱️ v72 매 프레임 ----------
+{ const _ct72 = contentTick; contentTick = function (dt) { const r = _ct72.apply(this, arguments); try { V72.t += dt; aqTick(dt); v72TownTick(dt); v72NpcLod(dt); } catch (e) { if (V72.err++ < 3) console.warn('v72', e); } return r; }; }
 
 // ==========================================
 // 16. 초기 실행
