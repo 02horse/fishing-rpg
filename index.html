@@ -845,9 +845,9 @@ const QUESTS = [
   { id: 'q7', title: '전설의 대물 도전', desc: '선상낚시에서 참치 또는 청새치 1마리 낚기', type: 'catchMulti', spot: 3, fishes: ['참치', '청새치'], target: 1, rewardGold: 2000, rewardBait: null, repeatable: false },
   { id: 'q_rep1', title: '[반복] 어시장 납품 의뢰', desc: '장소 무관 아무 물고기나 5마리 낚기', type: 'anyCatch', target: 5, rewardGold: 140, rewardBait: null, repeatable: true },
   { id: 'qw1', title: '[밤낚시] 야행성 사냥', desc: '밤에 농어·우럭·갈치·붕장어 중 3마리 낚기', type: 'cond', cond: 'night', fishes: ['농어', '우럭', '갈치', '붕장어'], target: 3, rewardGold: 320, rewardBait: { id: 'minnow', count: 3 }, repeatable: true },
-  { id: 'qw2', title: '[빗속의 대물] 힘찬 입질', desc: '비/폭풍우에 힘찬 입질(★★★) 이상 2마리 낚기', type: 'cond', cond: 'rain', minGrade: 2, target: 2, rewardGold: 450, rewardBait: { id: 'squid', count: 3 }, repeatable: true },
+  { id: 'qw2', title: '[빗속의 대물] 힘찬 입질', desc: '비/폭풍우에 힘찬 입질(★4·45cm) 이상 2마리 낚기', type: 'cond', cond: 'rain', minGrade: 3, target: 2, rewardGold: 450, rewardBait: { id: 'squid', count: 3 }, repeatable: true },
   { id: 'qw3', title: '[매직아워] 새벽·해질녘 조과', desc: '새벽/해질녘에 아무 물고기 6마리 낚기', type: 'cond', cond: 'magic', target: 6, rewardGold: 260, rewardBait: { id: 'krill', count: 5 }, repeatable: true },
-  { id: 'qw4', title: '[폭풍의 도전] 대물 입질', desc: '폭풍우에 대물 입질(★★★★) 이상 1마리 낚기', type: 'cond', cond: 'storm', minGrade: 3, target: 1, rewardGold: 900, rewardBait: { id: 'goldpaste', count: 2 }, repeatable: true },
+  { id: 'qw4', title: '[폭풍의 도전] 대물 입질', desc: '폭풍우에 대물 입질(★5·65cm) 이상 1마리 낚기', type: 'cond', cond: 'storm', minGrade: 4, target: 1, rewardGold: 900, rewardBait: { id: 'goldpaste', count: 2 }, repeatable: true },
   { id: 'qc1', title: '[요리 의뢰] 모닥불 요리사', desc: '모닥불에서 요리 3번 하기', type: 'cook', target: 3, rewardGold: 200, rewardBait: { id: 'worm', count: 5 }, repeatable: true },
   { id: 'qe1', title: '[식사 의뢰] 든든한 한 끼', desc: '해변식당에서 식사 2번 하기', type: 'eat', target: 2, rewardGold: 160, rewardBait: { id: 'worm', count: 4 }, repeatable: true },
   { id: 'qm1', title: '[개조 의뢰] 장비 튜닝', desc: '대장간에서 개조 파츠 1개 장착하기', type: 'mod', target: 1, rewardGold: 300, rewardBait: { id: 'krill', count: 3 }, repeatable: false },
@@ -1126,6 +1126,7 @@ async function syncPlayerState(force = false, catchEvent = null) {
     bobX: Number(bobWorldPos.x.toFixed(2)),
     bobZ: Number(bobWorldPos.z.toFixed(2)),
     ss: (() => { try { return spotSit ? 1 : 0; } catch (e) { return 0; } })(),
+    rc: (() => { try { return RACE && RACE.st !== 'done' ? 1 : 0; } catch (e) { return 0; } })(),
     rodLv: state.gear.rod,
     ht: (state.house && state.house.tier) || 0,
     emo: myEmote ? myEmote.id : '',
@@ -2179,7 +2180,7 @@ function renderModal() {
     } else {
       state.inv.slice().reverse().forEach((item, revIdx) => {
         const realIdx = state.inv.length - 1 - revIdx;
-        const rareLabel = item.weight <= 1.5 ? '★★★ 희귀' : item.weight <= 3 ? '★★ 보통' : '★ 일반';
+        const _g = calcGrade(null, item.cm), rareLabel = (_g < 5 ? '★'.repeat(_g + 1) : `★×${_g + 1}`) + ' ' + ((GRADES[_g] || GRADES[0]).n.replace(/의? 입질$/, '')) + (item.weight <= 1.5 ? ' · 💎희귀' : '');
         const card = document.createElement('div');
         card.className = 'rpg-card';
         card.innerHTML = `
@@ -3049,9 +3050,9 @@ function updatePeersAndLabels() {
     { const sg = peerSig(p); if (pm.sig !== sg) { pm.sig = sg; pm.rig = swapRigParts(pm.rig, buildAnimeRig(p.avatarColor || '#2e8b57', p.rodLv || 1, peerLook(p))); } }
     pm.rig.root.visible = true;
     pm.rig.torso.material.color.set(p.avatarColor || '#2e8b57');
-    const targetY = scr === 'town' ? 0 : (S[spot].kind === 'boat' ? 1.1 : 1.4);
+    const targetY = scr === 'town' ? 0 : p.rc ? 0.25 : (S[spot].kind === 'boat' ? 1.1 : 1.4);
     let _pw = false; try { _pw = psPose(p, pm, targetY); } catch (e) { pm.rig.root.position.set(p.x || 0, targetY, p.z || 0); }
-    pm.rig._ss = !!(p.ss && scr === 'play');
+    pm.rig._ss = !!(p.ss && scr === 'play'); pm.rig._race = !!(p.rc && scr === 'play');
 
     // 앉기 포즈 적용
     pm.rig._sh = (p.seated && CAMPFIRE_SEATS[p.seatIdx]) ? CAMPFIRE_SEATS[p.seatIdx].h : 0.6;
@@ -7043,7 +7044,7 @@ function drunkTick(dt) {
   const cv = document.querySelector('canvas');
   if (cv && l > 0.8) { cv.style.filter = `blur(${Math.min(3.2, (l - 0.8) * 0.55).toFixed(2)}px) saturate(${(1 + 0.1 * l).toFixed(2)})`; cv.style.transform = `rotate(${(Math.sin(tt * 0.9) * Math.min(3, l * 0.45)).toFixed(2)}deg) scale(${(1.03 + Math.min(0.06, l * 0.01)).toFixed(3)})`; }
   else if (cv && cv.style.filter) { cv.style.filter = ''; cv.style.transform = ''; }
-  if (!DR.el) { const e = document.createElement('div'); e.style.cssText = 'position:fixed;left:216px;top:calc(var(--dockTop,100px) + 4px);z-index:49;background:rgba(80,20,40,.85);color:#fff;border:1px solid #ff8a80;border-radius:12px;padding:3px 9px;font-size:12px;font-weight:800'; document.body.appendChild(e); DR.el = e; }
+  if (!DR.el) { const e = document.createElement('div'); e.style.cssText = 'position:fixed;left:256px;top:calc(var(--dockTop,100px) + 4px);z-index:49;background:rgba(80,20,40,.85);color:#fff;border:1px solid #ff8a80;border-radius:12px;padding:3px 9px;font-size:12px;font-weight:800'; document.body.appendChild(e); DR.el = e; }
   DR.el.style.display = ''; DR.el.textContent = `🥴 취기 ${'▮'.repeat(Math.min(8, Math.ceil(l)))}${'▯'.repeat(Math.max(0, 8 - Math.ceil(l)))}`;
   if (l >= 2.5 && scr === 'town' && DR.last) { const mv = Math.hypot(playerPos.x - DR.last.x, playerPos.z - DR.last.z); if (mv > 0.002 && mv < 1) { playerPos.x += Math.sin(tt * 1.9) * dt * 0.35 * (l - 2); playerPos.z += Math.cos(tt * 1.3) * dt * 0.25 * (l - 2); } }
   DR.last = { x: playerPos.x, z: playerPos.z };
@@ -7113,26 +7114,26 @@ function evMe() { return currentUser ? currentUser.uid : 'local'; }
 function evNick(uid) { if (uid === evMe()) return state.nickname || '나'; const p = mp.peers && mp.peers[uid]; return (p && p.nickname) || '낚시꾼'; }
 function evFishItem(q, cm) { let price; try { price = onCatchPrice({ f: q, cm, grade: 0, boss: false }); } catch (e) { } if (!Number.isFinite(price)) price = Math.round(cm * q[3] * 2.5); return { uid: Date.now() + Math.random(), spot, name: q[0], cm, weight: q[3], power: q[4], color: q[5], asp: q[6], sp: null, price }; }
 // ---------- 🏁 보트 레이스 ----------
-let RACE = null; const RACE_LEN = 46;
+let RACE = null; const RACE_LEN = 46, RACE_Z0 = 4;
 function raceOk() { return scr === 'play' && S[spot].kind === 'boat' && ph === 'idle'; }
 function raceStart() { if (!raceOk()) { say('🏁 보트 낚시터(배)에 올라 대기 상태에서 시작할 수 있어요'); return; } if (!mp.roomId) { say('🏁 방에 접속해 있어야 해요'); return; } if (RACE) return; sendSpecial(`§V|start|${evMe()}|${spot}`); }
 function raceSolo() { if (!raceOk() || RACE) return; raceBegin(Date.now() + '', true); }
 function raceBegin(id, solo) {
   const peersHere = Object.values(mp.peers || {}).filter(p => p.uid !== evMe() && p.scr === 'play' && p.spot === spot && Date.now() - (p.updatedAt || 0) < 30000).length;
   let h = 0; for (const ch of evMe()) h = (h * 31 + ch.charCodeAt(0)) % 7;
-  RACE = { id, st: 'count', t0: Date.now(), taps: 0, side: 0, fin: [], solo: solo || peersHere === 0, x0: playerPos.x, z0: playerPos.z, lane: -5.4 + h * 1.8, last: 0, spot, ms: 0 };
+  RACE = { id, st: 'count', t0: Date.now(), taps: 0, side: 0, fin: [], solo: solo || peersHere === 0, x0: playerPos.x, z0: RACE_Z0, dx: playerPos.x, dz: playerPos.z, lane: -5.4 + h * 1.8, last: 0, spot, ms: 0 }; playerPos.x = RACE.lane; playerPos.z = RACE_Z0; try { if (spotSit) sitSet(false); } catch (e) { } document.body.classList.add('racing');
   say(solo || peersHere === 0 ? '🏁 연습 레이스! 곧 출발해요 — A/D(←/→)를 번갈아 눌러 노를 저으세요' : `🏁 보트 레이스 시작! (참가 ${peersHere + 1}명) A/D(←/→)를 번갈아 눌러 노를 저으세요`);
   raceUI(true); raceCourse(true);
 }
 function raceRow(side) { if (!RACE || RACE.st !== 'run') return; if (side !== RACE.side) { RACE.taps++; RACE.side = side; } }
-function raceEnd(msg) { if (RACE) { playerPos.x = RACE.x0; playerPos.z = RACE.z0; playerRotY = 0; syncPlayerState(true); } RACE = null; raceUI(false); raceCourse(false); if (msg) say(msg); }
+function raceEnd(msg) { document.body.classList.remove('racing'); if (RACE) { playerPos.x = RACE.dx; playerPos.z = RACE.dz; playerRotY = 0; RACE = null; syncPlayerState(true); } RACE = null; raceUI(false); raceCourse(false); if (msg) say(msg); }
 let RACEG = null, RACEUI = null;
 function raceCourse(on) {
   if (!RACEG && on) {
     RACEG = new THREE.Group(); const rm = mat(0xe53935, 0.5), wm = mat(0xffffff, 0.5);
-    for (let z = 4; z <= RACE_LEN + 4; z += 6) [-9, 9].forEach((x, i) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), (z / 6 + i) % 2 ? rm : wm); b.position.set(x, 0.1, z); RACEG.add(b); });
-    [-9, 9].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 5, 8), mat(0x37474f, 0.6)); p.position.set(x, 2.5, RACE_LEN + 1.2); RACEG.add(p); });
-    const bn = new THREE.Mesh(new THREE.PlaneGeometry(18, 1.4), new THREE.MeshBasicMaterial({ map: canvasTex(256, 20, (g, w, h) => { for (let i = 0; i < 24; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#fff'; g.fillRect(i * w / 24, j * h / 2, w / 24, h / 2); } }), side: THREE.DoubleSide })); bn.position.set(0, 4.6, RACE_LEN + 1.2); RACEG.add(bn);
+    for (let z = RACE_Z0; z <= RACE_LEN + RACE_Z0 + 2; z += 6) [-9, 9].forEach((x, i) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), (z / 6 + i) % 2 ? rm : wm); b.position.set(x, 0.1, z); RACEG.add(b); });
+    [-9, 9].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 5, 8), mat(0x37474f, 0.6)); p.position.set(x, 2.5, RACE_LEN + RACE_Z0); RACEG.add(p); });
+    const bn = new THREE.Mesh(new THREE.PlaneGeometry(18, 1.4), new THREE.MeshBasicMaterial({ map: canvasTex(256, 20, (g, w, h) => { for (let i = 0; i < 24; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#fff'; g.fillRect(i * w / 24, j * h / 2, w / 24, h / 2); } }), side: THREE.DoubleSide })); bn.position.set(0, 4.6, RACE_LEN + RACE_Z0); RACEG.add(bn); { const sl = new THREE.Mesh(new THREE.PlaneGeometry(18, 0.25), new THREE.MeshBasicMaterial({ color: 0xffffff })); sl.rotation.x = -Math.PI / 2; sl.position.set(0, 0.12, RACE_Z0); RACEG.add(sl); }
     scene.add(RACEG);
   }
   if (RACEG) RACEG.visible = !!on;
@@ -7152,7 +7153,7 @@ function raceTick(dt) {
   if (RACE.st === 'count') { const c = Math.ceil(4 - el); if (RACEUI) RACEUI.mid.textContent = c > 0 ? c : 'GO!'; if (el >= 4) { RACE.st = 'run'; RACE.tr = now; } }
   else if (RACE.st === 'run') {
     const run = (now - RACE.tr) / 1000, tz = RACE.z0 + RACE.taps * 0.9; playerPos.z += (tz - playerPos.z) * Math.min(1, dt * 6); playerPos.x += (RACE.lane - playerPos.x) * Math.min(1, dt * 4); playerRotY = 0;
-    myRig.torso.rotation.z = RACE.side * 0.2;
+    
     if (RACEUI) RACEUI.mid.textContent = `${Math.max(0, Math.round(RACE_LEN - (playerPos.z - RACE.z0)))}m · ${run.toFixed(1)}s`;
     if (now - RACE.last > 150) { RACE.last = now; syncPlayerState(false); }
     if (playerPos.z - RACE.z0 >= RACE_LEN - 0.5) { RACE.st = 'fin'; RACE.ms = Math.round(run * 1000); if (RACE.solo) { raceDone(); } else sendSpecial(`§V|fin|${evMe()}|${spot}|${RACE.ms}|${encodeURIComponent(state.nickname || '낚시꾼')}`); RACE.tf = now; }
@@ -10046,6 +10047,127 @@ rgTick = function () {
   U.bi.style.width = (t / m.len * 100) + '%'; U.info.textContent = `라운드 ${r + 1}/${m.rounds} · ${cfg.tag || ''}`;
   U.btns.querySelectorAll('button').forEach(b => { const k = b.dataset.k, role = k[0], dd = k.length > 1 ? +k[1] : -1, rd = m.roles.find(x => x.id === role); if (!rd) return; const done = !!c.pressed[r + role]; b.style.opacity = done ? '.55' : '1'; b.style.background = rd.b === 'D' ? (RGV.lane[r + role] === dd ? '#f9a825' : '#1e3a52') : (rgWin(cfg, role, t) ? '#2e7d32' : '#1e3a52'); });
 };
+
+// ============ 🚣 v65 : 보트 레이스 — 진짜 작은 보트를 타고 물 위에서 ============
+{ const st = document.createElement('style'); st.textContent = `body.racing .hud-bottom,body.racing #joystick-zone,body.racing #sit-btn,body.racing #sb-btn,body.racing #side-act,body.racing #lure-hud{display:none!important}`; document.head.appendChild(st); }
+function mkRowboat() {
+  const g = new THREE.Group(), wood = mat(0x8d5a3b, 0.7), dark = mat(0x5d3a24, 0.8);
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), wood); hull.scale.set(0.62, 0.42, 1.45); hull.rotation.x = 0; g.add(hull);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 6, 24), dark); rim.rotation.x = Math.PI / 2; rim.scale.set(0.62, 1.45, 1); g.add(rim);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.08, 0.32), dark); seat.position.set(0, -0.05, -0.15); g.add(seat);
+  const oar = () => { const o = new THREE.Group(); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.9, 6), mat(0xd7b98e, 0.6)); sh.rotation.z = Math.PI / 2; sh.position.x = 0.95; const bl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.03, 0.18), mat(0xd7b98e, 0.6)); bl.position.x = 1.85; o.add(sh, bl); return o; };
+  const oL = oar(), oR = oar(); oL.position.set(-0.45, 0.05, 0.1); oL.rotation.y = Math.PI; oR.position.set(0.45, 0.05, 0.1); g.add(oL, oR);
+  const wake = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.25, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); wake.rotation.x = -Math.PI / 2; wake.scale.set(0.7, 1.6, 1); wake.position.y = -0.18; g.add(wake);
+  g.userData = { oL, oR, wake }; g.visible = false; return g;
+}
+function rowboatTick(rig, on, side, spd) {
+  if (!rig || !rig.root) return; if (!rig._rb) { if (!on) return; rig._rb = mkRowboat(); rig.root.add(rig._rb); }
+  const b = rig._rb; b.visible = !!on; if (!on) return; b.position.set(0, 0.05, 0);
+  const t = elapsed, k = Math.min(1, spd || 0), sw = Math.sin(t * (6 + k * 8));
+  b.userData.oL.rotation.set(0, Math.PI + sw * 0.5 * (0.3 + k), -0.25 + Math.max(0, sw) * 0.2); b.userData.oR.rotation.set(0, -sw * 0.5 * (0.3 + k), 0.25 - Math.max(0, -sw) * 0.2);
+  b.userData.wake.material.opacity = 0.15 + k * 0.4; b.rotation.z = Math.sin(t * 2.3) * 0.04 + (side || 0) * 0.05;
+}
+{ const _acp65 = applyCharacterPose;
+  applyCharacterPose = function (rig, isSeated, isWalking, phase, emo) {
+    const racing = rig === myRig ? !!(RACE && RACE.st !== 'done' && scr === 'play') : !!rig._race;
+    if (!racing) { if (rig._rb) rig._rb.visible = false; return _acp65.apply(this, arguments); }
+    rig._sh = 0.18; const r = _acp65.call(this, rig, true, false, 'idle', null);
+    try { rig.rodGroup.visible = false; const sw = Math.sin(elapsed * (rig === myRig && RACE && RACE.st === 'run' ? 10 : 4)); rig.armL.rotation.x = -1.1 + sw * 0.45; rig.armRGroup.rotation.x = -1.1 + sw * 0.45; rig.torso.rotation.x = 0.12 + sw * 0.12; } catch (e) { }
+    rowboatTick(rig, true, rig === myRig ? RACE && RACE.side : 0, rig === myRig ? (RACE && RACE.st === 'run' ? 1 : 0.2) : 0.7);
+    return r;
+  };
+}
+{ const _rt65 = raceTick;
+  raceTick = function (dt) {
+    const r = _rt65.apply(this, arguments);
+    try { if (RACE && scr === 'play' && RACE.st !== 'done') { playerPos.y = 0.25 + (spotWaterMesh ? spotWaterMesh.position.y : 0) + Math.sin(elapsed * 2.1) * 0.04; if (RACE.st === 'count') { playerPos.x = RACE.lane; playerPos.z = RACE_Z0; } } } catch (e) { }
+    return r;
+  };
+}
+{ const _ru65 = raceUI; raceUI = function (on) { const r = _ru65.apply(this, arguments); try { if (RACEUI && !RACEUI._v65) { RACEUI._v65 = 1; const m = RACEUI.mid; m.style.cssText = 'position:fixed;left:50%;top:calc(var(--dockTop,100px) + 54px);transform:translateX(-50%);color:#fff;font-weight:900;font-size:26px;text-shadow:0 2px 8px #000;text-align:center;pointer-events:none;white-space:nowrap'; RACEUI.w.style.bottom = 'calc(18px + env(safe-area-inset-bottom))'; } } catch (e) { } return r; }; }
+
+// ============ 📅 v66 : 출석 · 오늘의 미션 · 편의 기능(자동 수리·자동 미끼) ============
+state.opt.autoRepair = state.opt.autoRepair !== false; state.opt.autoBait = state.opt.autoBait !== false;
+state.att = Object.assign({ last: '', streak: 0, total: 0 }, state.att || {});
+state.dmis = Object.assign({ day: '', prog: {}, claimed: {}, spots: {}, earn0: 0, dex0: 0 }, state.dmis || {});
+const ATT_R = [{ g: 300 }, { g: 400 }, { b: ['worm', 6] }, { g: 700 }, { b: ['krill', 5] }, { g: 1000 }, { g: 2000, b: ['goldpaste', 3] }];
+const DM_POOL = [
+  { id: 'c8', n: '🎣 물고기 8마리 낚기', goal: 8, g: 600 },
+  { id: 'c15', n: '🎣 물고기 15마리 낚기', goal: 15, g: 1100 },
+  { id: 's4', n: '💪 ★4 이상(45cm↑) 2마리', goal: 2, g: 800 },
+  { id: 's5', n: '🔥 ★5 이상(65cm↑) 1마리', goal: 1, g: 1000 },
+  { id: 'earn', n: '💰 어시장에서 1,500G 벌기', goal: 1500, g: 500 },
+  { id: 'spots', n: '🗺️ 낚시터 2곳에서 낚기', goal: 2, g: 500 },
+  { id: 'act', n: '🦑 루어·에깅으로 3마리', goal: 3, g: 800, ok: () => state.styles && (state.styles.lure || state.styles.egi) },
+  { id: 'dex', n: '📖 새 어종 1종 발견', goal: 1, g: 900 },
+  { id: 'bro', n: '👥 형제와 같은 낚시터에서 3마리', goal: 3, g: 1200, ok: () => !!mp.roomId }
+];
+const dmDay = () => new Date().toDateString();
+function dmToday() {
+  const d = state.dmis, day = dmDay();
+  if (d.day !== day) { Object.assign(d, { day, prog: {}, claimed: {}, spots: {}, earn0: state.totalEarned || 0, dex0: (() => { try { return dexCount(); } catch (e) { return 0; } })() }); }
+  let h = 0; for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const q = mulb(h), pool = DM_POOL.filter(m => !m.ok || m.ok()), out = [];
+  while (out.length < 3 && pool.length) { const i = Math.floor(q() * pool.length); out.push(pool.splice(i, 1)[0]); }
+  return out;
+}
+function dmProg(m) {
+  const d = state.dmis; if (m.id === 'earn') return Math.max(0, (state.totalEarned || 0) - (d.earn0 || 0)); if (m.id === 'spots') return Object.keys(d.spots).length; if (m.id === 'dex') { try { return Math.max(0, dexCount() - (d.dex0 || 0)); } catch (e) { return 0; } }
+  return d.prog[m.id] || 0;
+}
+{ const _oce66 = onCatchExtras;
+  onCatchExtras = function (c, price) {
+    const r = _oce66.apply(this, arguments);
+    try { if (c && c.f && !c.f.special) { dmToday(); const P = state.dmis.prog, g = c.grade || 0; const inc = k => P[k] = (P[k] || 0) + 1; inc('c8'); inc('c15'); if (g >= 3) inc('s4'); if (g >= 4) inc('s5'); state.dmis.spots[spot] = 1; if (isActiveStyle()) inc('act'); try { if (coopCount() > 0) inc('bro'); } catch (e) { } dmBadge(); } } catch (e) { }
+    return r;
+  };
+}
+const dmClaimable = () => { try { const L = dmToday(); return L.some(m => !state.dmis.claimed[m.id] && dmProg(m) >= m.goal); } catch (e) { return false; } };
+const attCan = () => state.att.last !== dmDay();
+function attClaim() {
+  if (!attCan()) return; const y = new Date(Date.now() - 86400000).toDateString(); state.att.streak = state.att.last === y ? state.att.streak + 1 : 1; state.att.last = dmDay(); state.att.total++;
+  const R = ATT_R[(state.att.streak - 1) % 7], parts = [];
+  if (R.g) { state.gold += R.g; parts.push(`💰 ${R.g.toLocaleString()}G`); }
+  if (R.b) { state.baits[R.b[0]] = (state.baits[R.b[0]] || 0) + R.b[1]; parts.push(`🪱 ${BAIT_ITEMS.find(b => b.id === R.b[0]).name.split(' (')[0]} ×${R.b[1]}`); }
+  saveGame(); sfx('hook'); say(`📅 출석 ${state.att.streak}일째! ${parts.join(' · ')}`); dmBadge();
+}
+function dmClaim(m) { if (state.dmis.claimed[m.id] || dmProg(m) < m.goal) return; state.dmis.claimed[m.id] = 1; state.gold += m.g; try { grXp(60); } catch (e) { } saveGame(); sfx('hook'); say(`🎯 미션 완료! ${m.n} +${m.g.toLocaleString()}G`); dmBadge(); }
+function dailyPanel() {
+  const o = mkOv('day-ov'), box = document.createElement('div'); box.style.cssText = 'background:#0b1e2b;border:2px solid #81c784;border-radius:16px;padding:14px;width:min(94vw,430px);max-height:90vh;overflow:auto;color:#fff;font-size:13px'; o.appendChild(box);
+  const render = () => {
+    box.innerHTML = ''; const el = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+    const bt = (label, bg, fn, dis) => { const b = el('button', `padding:7px 12px;border:0;border-radius:10px;font-weight:900;font-size:12.5px;cursor:pointer;background:${dis ? '#455a64' : bg};color:${dis ? '#aaa' : '#111'};white-space:nowrap`, label); b.disabled = !!dis; b.onclick = () => { fn(); render(); }; return b; };
+    const top = el('div', 'display:flex;justify-content:space-between;align-items:center'); top.appendChild(el('b', 'font-size:17px', '📅 오늘의 할 일')); top.appendChild(bt('닫기', '#90a4ae', () => o.remove())); box.appendChild(top);
+    const card = (title) => { const c = el('div', 'background:#12303f;border-radius:12px;padding:10px;margin-top:8px'); c.appendChild(el('div', 'font-weight:900;font-size:14px;margin-bottom:6px', title)); box.appendChild(c); return c; };
+    { const c = card(`🗓️ 출석 체크 · 연속 ${state.att.last === dmDay() || state.att.last === new Date(Date.now() - 86400000).toDateString() ? state.att.streak : 0}일 (총 ${state.att.total}일)`); const row = el('div', 'display:flex;gap:4px;margin-bottom:8px');
+      const cur = attCan() ? ((state.att.last === new Date(Date.now() - 86400000).toDateString() ? state.att.streak : 0) % 7) : ((state.att.streak - 1) % 7);
+      ATT_R.forEach((R, i) => { const done = attCan() ? i < cur : i <= cur; const d = el('div', `flex:1;text-align:center;padding:5px 0;border-radius:8px;font-size:10.5px;line-height:1.3;background:${done ? '#2e7d32' : i === cur && attCan() ? '#f9a825' : '#0b1e2b'};color:${i === cur && attCan() ? '#111' : '#fff'}`); d.textContent = `${i + 1}일\n${R.g ? (R.g >= 1000 ? (R.g / 1000) + 'k' : R.g) : '🪱'}${R.b && R.g ? '+🪱' : ''}`; d.style.whiteSpace = 'pre-line'; row.appendChild(d); });
+      c.appendChild(row); c.appendChild(bt(attCan() ? '🎁 출석 보상 받기' : '✅ 오늘 출석 완료 (내일 또 와요)', '#ffd54f', attClaim, !attCan())); }
+    { const c = card('🎯 오늘의 미션 (형제 모두 같은 미션)'); dmToday().forEach(m => { const p = dmProg(m), done = state.dmis.claimed[m.id], ok = p >= m.goal; const r = el('div', 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #ffffff14');
+      const l = el('div', 'flex:1'); l.appendChild(el('div', 'font-weight:800', m.n)); const pb = el('div', 'height:6px;background:#263238;border-radius:4px;margin-top:4px;overflow:hidden'); const pf = el('div', `height:100%;width:${Math.min(100, p / m.goal * 100)}%;background:${ok ? '#69f0ae' : '#4fc3f7'}`); pb.appendChild(pf); l.appendChild(pb); l.appendChild(el('div', 'font-size:11px;opacity:.75;margin-top:2px', `${Math.min(p, m.goal).toLocaleString()}/${m.goal.toLocaleString()} · 보상 ${m.g.toLocaleString()}G`));
+      r.appendChild(l); r.appendChild(bt(done ? '완료' : ok ? '받기' : '진행 중', '#81c784', () => dmClaim(m), done || !ok)); c.appendChild(r); }); }
+    { const c = card('🎪 그 밖의 하루 보상'); evDay(); const si = seasonInfo(); const q = state.sea.catches || 0;
+      const r1 = el('div', 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0'); r1.appendChild(el('div', 'flex:1', `🎣 오늘의 낚시 퀘스트 ${Math.min(5, q)}/5마리 → ${si.xmas ? 1600 : 800}G`)); r1.appendChild(bt(state.sea.quest ? '완료' : q >= 5 ? '받기' : '진행 중', '#81c784', claimQuest, state.sea.quest || q < 5)); c.appendChild(r1);
+      const r2 = el('div', 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0'); r2.appendChild(el('div', 'flex:1', '🎁 오늘의 선물 상자 (골드·미끼·버프 랜덤)')); r2.appendChild(bt(state.sea.gift ? '완료' : '열기', '#ce93d8', claimGift, state.sea.gift)); c.appendChild(r2); }
+    { const c = card('⚙️ 편의 기능'); const tg = (k, label) => { const r = el('div', 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0'); r.appendChild(el('div', 'flex:1', label)); r.appendChild(bt(state.opt[k] ? '켜짐' : '꺼짐', state.opt[k] ? '#69f0ae' : '#b0bec5', () => { state.opt[k] = !state.opt[k]; saveGame(); })); c.appendChild(r); };
+      tg('autoRepair', '🔧 낚싯대 자동 수리 (부러지거나 25% 아래면 낚시 쉬는 틈에 골드로)'); tg('autoBait', '🪱 미끼 자동 장착 (다 쓰면 가진 미끼 중 많은 것으로)'); }
+  };
+  render();
+}
+function dmBadge() { const b = document.getElementById('day-btn'); if (!b) return; const on = attCan() || dmClaimable() || (state.sea && !state.sea.gift); const d = b.querySelector('i'); if (d) d.style.display = on ? 'block' : 'none'; }
+{ const b = document.createElement('button'); b.id = 'day-btn'; b.innerHTML = '📅<i style="position:absolute;top:1px;right:1px;width:9px;height:9px;border-radius:50%;background:#ff5252;display:none"></i>'; b.title = '오늘의 할 일'; b.style.cssText = 'position:fixed;left:212px;top:var(--dockTop,100px);z-index:50;width:34px;height:34px;border-radius:50%;border:1px solid #81c78488;background:rgba(20,46,62,.85);color:#fff;font-size:16px;cursor:pointer;padding:0;touch-action:manipulation';
+  b.addEventListener('click', e => { e.stopPropagation(); dailyPanel(); }); ['pointerdown', 'touchstart'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation())); document.body.appendChild(b); setTimeout(() => { dmBadge(); if (attCan()) say('📅 오늘 출석 보상이 있어요! 왼쪽 위 📅 버튼'); }, 4000); setInterval(dmBadge, 5000); }
+// 자동 수리 · 자동 미끼
+{ const _ft66 = feelTick;
+  feelTick = function (dt) {
+    _ft66(dt);
+    try {
+      if (scr === 'play' && ph === 'idle' && !isModalOpen()) {
+        if (state.opt.autoRepair && (state.rodBroken || state.rodHp < 25)) { const c = repairCost(); if (state.gold >= c && !globalThis.__ar66) { globalThis.__ar66 = 1; setTimeout(() => { globalThis.__ar66 = 0; }, 1500); repairRod(); say(`🔧 자동 수리했어요 (-${c}G) · 📅 편의 기능에서 끌 수 있어요`); } }
+        if (state.opt.autoBait && (!state.equippedBait || (state.baits[state.equippedBait] || 0) <= 0)) { const st = curStyle(); if (st === 'float' || st === 'surf') { const best = BAIT_ITEMS.filter(b => b.id !== 'goldpaste' && (state.baits[b.id] || 0) > 0).sort((a, b) => (state.baits[b.id] || 0) - (state.baits[a.id] || 0))[0]; if (best) { state.equippedBait = best.id; saveGame(); say(`🪱 미끼가 떨어져서 ${best.name.split(' (')[0]}을(를) 자동 장착했어요`); } } }
+      }
+    } catch (e) { }
+  };
+}
 
 // ==========================================
 // 16. 초기 실행
