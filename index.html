@@ -4079,7 +4079,7 @@ function animate(ts) {
 
       if (cur.boss) { bossT -= dt; if (bossT <= 0) { bossSurge = 1.1; bossT = 4.5 + Math.random() * 3; } if (bossSurge > 0) { bossSurge -= dt; if (held) ten += 42 * (1 + 0.3 * bossPh) * dt / (1 + 0.5 * coopCount()); } }
       if (cur.coop && prog > 100) prog = 100;
-      ten = Math.max(0, ten); try { v77Stun(dt, maxTension); } catch (e) { } rodStress(dt, ten / maxTension, rodLv);
+      ten = Math.max(0, ten); try { v77Stun(dt, maxTension); v78Myth(dt, maxTension); } catch (e) { } rodStress(dt, ten / maxTension, rodLv);
       const ratio = Math.min(1, prog / 100);
       bobWorldPos.z = bobTargetPos.z + (2.5 - bobTargetPos.z) * ratio;
       bobWorldPos.x = bobTargetPos.x + Math.sin(elapsed * (pull ? 18 : 6)) * (pull ? 0.55 : 0.15);
@@ -6818,8 +6818,8 @@ setInterval(() => { if (isModalOpen() && currentModal === 'sbops') renderModal()
 const BAR = { x: -24, z: -36 };
 state.bar = Object.assign({ herb: 0, gin: 0, drinks: 0, recent: [] }, state.bar || {});
 const NOTICE = {
-  id: 'n10', date: '2026-12-03', title: '📢 업데이트 공지',
-  items: ['🌠 ★11 「태초」 등급 추가 — 700cm 넘는 전설 개체 (아주 드물고 아주 어려워요, 판매가 ×4)', '🔄 각성 속성 다시 뽑기 — 대장간(🎪→🎣낚싯대) 각성 칸, 첫 1회 무료 · 이후 3,000G부터', '🐟 입질 속도 능력치 → 「쌍걸이」(낚을 때 한 마리 더)로 교체 · 새 스킬: 쌍걸이 · 흥정(판매가) · 보물 감각 (기존 집중·강심장·학습 포인트는 돌려드려요)', '📱 낚시하는 동안(던지기·입질·릴 감기·루어 액션) 채팅줄이 눌리지 않아요 · 채팅 내역은 「💬 열기/닫기」로 켜고 끄기 (길게 누르면 크게)', '📨 내 섬 오른쪽 위에 「형제 초대」 버튼 · 왼쪽 위 정보줄 겹침 정리 · 마을/폰 화면 최적화', '💫 낚싯대 +7강부터: 놓치기 직전에 물고기 기절 (+7 0.5초 ~ +10 0.9초) — 각성 속성마다 연출이 달라요 (바람=회오리로 띄움 · 얼음=얼려버림 · 불=불기둥 · 번개=벼락)', '🎪 이벤트 센터 창에 ✕ 닫기 버튼']
+  id: 'n11', date: '2026-12-03', title: '📢 업데이트 공지',
+  items: ['🌠 ★11 「태초」 등급 추가 — 700cm 넘는 전설 개체 (아주 드물고 아주 어려워요, 판매가 ×4)', '🔄 각성 속성 다시 뽑기 — 대장간(🎪→🎣낚싯대) 각성 칸, 첫 1회 무료 · 이후 3,000G부터', '🐟 입질 속도 능력치 → 「쌍걸이」(낚을 때 한 마리 더)로 교체 · 새 스킬: 쌍걸이 · 흥정(판매가) · 보물 감각 (기존 집중·강심장·학습 포인트는 돌려드려요)', '📱 낚시하는 동안(던지기·입질·릴 감기·루어 액션) 채팅줄이 눌리지 않아요 · 채팅 내역은 「💬 열기/닫기」로 켜고 끄기 (길게 누르면 크게)', '📨 내 섬 오른쪽 위에 「형제 초대」 버튼 · 왼쪽 위 정보줄 겹침 정리 · 마을/폰 화면 최적화', '💫 낚싯대 +7강부터: 놓치기 직전에 물고기 기절 (+7 0.5초 ~ +10 0.9초) — 각성 속성마다 연출이 달라요 (바람=회오리로 띄움 · 얼음=얼려버림 · 불=불기둥 · 번개=벼락)', '🎪 이벤트 센터 창에 ✕ 닫기 버튼', '🐉 낚시터마다 ★10 신화 어종 1마리씩 (밤·비·형제와 함께 같은 조건에서만 · 싸우다 돌진하면 손을 떼세요!) · 신화 도감 칭호', '📏 ★10 물고기 최대 크기 확대 · ★8~9 어종 보강 · 기절·던지기·착수 이펙트 더 크게']
 };
 function noticeKey() { return new Date().toDateString(); }
 function showNotice(force) {
@@ -12072,7 +12072,7 @@ const V75G = {}; const v75G = (k, f) => { if (!V75G[k]) { const g = f(); g._keep
 const v75Mob = () => IS_MOBILE ? 0.6 : 1;
 function v75Glow(col, sc, x, y, z, dur, upd) { const base = v73Glow(col); if (base.map) base.map._keep = true; const s = new THREE.Sprite(base.clone()); s.scale.set(sc, sc, 1); s.position.set(x, y, z); scene.add(s); V70.fx.push({ m: s, t: 0, dur, k: 'arc', upd: q => upd(s, q) }); return s; }
 function v75Mesh(gk, gf, col, add, x, y, z, dur, upd) { const m = new THREE.Mesh(v75G(gk, gf), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending })); m.position.set(x, y, z); scene.add(m); V70.fx.push({ m, t: 0, dur, k: 'arc', upd: q => upd(m, q) }); return m; }
-const v75Pw = plus => 0.8 + Math.min(15, Math.max(0, +plus || 0)) / 15 * 0.8;
+const v75Pw = plus => 1.3 + Math.min(15, Math.max(0, +plus || 0)) / 15 * 1.0;
 function v75Bolt(x0, y0, z0, x1, y1, z1, col, w, dur) {
   const g = new THREE.Group(), geo = v75G('bseg', () => new THREE.BoxGeometry(1, 1, 1)), m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending });
   const N = 9, P = []; for (let i = 0; i <= N; i++) { const u = i / N, j = i && i < N ? 1 : 0; P.push(new THREE.Vector3(x0 + (x1 - x0) * u + (Math.random() - 0.5) * 1.6 * j, y0 + (y1 - y0) * u, z0 + (z1 - z0) * u + (Math.random() - 0.5) * 1.6 * j)); }
@@ -12106,7 +12106,7 @@ function v75CastStart(x, y, z, tx, tz, el, plus) {
 // 날아가는 찌 꼬리 (혜성처럼)
 function v75Trail(x, y, z, el, plus) {
   const C = V75C[el]; if (!C) return; const P = v75Pw(plus);
-  v75Glow(C[1], 1.3 * P, x, y, z, 0.5, (o, q) => { o.scale.setScalar((1.3 - q) * P); o.material.opacity = 0.9 * (1 - q); });
+  v75Glow(C[1], 1.8 * P, x, y, z, 0.6, (o, q) => { o.scale.setScalar((1.8 - q * 1.2) * P); o.material.opacity = 0.9 * (1 - q); });
   if (Math.random() < 0.6 * v75Mob()) { const a = Math.random() * 6.28; v75Glow(C[Math.random() < 0.5 ? 0 : 2], 0.45 * P, x, y, z, 0.7, (o, q) => { o.position.x = x + Math.cos(a) * q * 1.2; o.position.z = z + Math.sin(a) * q * 1.2; o.position.y = y + (el === 'fire' ? q * 1.5 : el === 'ice' ? -q * 1.2 : Math.sin(q * 6) * 0.4); o.material.opacity = 1 - q; }); }
   if (el === 'thunder' && Math.random() < 0.25) v75Bolt(x, y, z, x + (Math.random() - 0.5) * 2, y + (Math.random() - 0.5) * 2, z + (Math.random() - 0.5) * 2, C[0], 0.04, 0.12);
 }
@@ -12314,27 +12314,28 @@ function v77Fx(el, d, x, z, col, asp, cm) {
   const wy = (spotWaterMesh ? spotWaterMesh.position.y : 0), T = d + 0.45, C = (typeof V75C !== 'undefined' && V75C[el]) || [0xfff59d, 0xffeb3b, 0xffffff];
   let fish = null; try { fish = createFishMesh(col || '#9fb8c8', Math.min(+cm || 60, 160), +asp || 0.3); fish.position.set(x, wy, z); scene.add(fish); } catch (e) { }
   const yaw = Math.random() * 6.28; if (fish) fish.rotation.y = yaw;
-  const done = () => { try { spawnSplash(x, z, 18); } catch (e) { } };
+  const done = () => { try { spawnSplash(x, z, 30); v75Mesh('ld_ring', () => new THREE.RingGeometry(0.85, 1, 48), C[2], true, x, wy + 0.08, z, 0.7, (m, q) => { m.rotation.x = -Math.PI / 2; m.scale.setScalar(1 + q * 7); m.material.opacity = 0.8 * (1 - q); }); } catch (e) { } };
+  try { v75Glow(C[1], 7, x, wy + 1.5, z, 0.55, (o, q) => { o.scale.setScalar(7 + q * 5); o.material.opacity = 0.9 * (1 - q); }); for (let r = 0; r < 2; r++) v75Mesh('ld_ring', () => new THREE.RingGeometry(0.85, 1, 48), C[r ? 2 : 0], true, x, wy + 0.08, z, 0.9 + r * 0.3, (m, q) => { m.rotation.x = -Math.PI / 2; m.scale.setScalar(1 + q * (10 + r * 5)); m.material.opacity = 0.9 * (1 - q); }); } catch (e) { }
   if (el === 'wind') {
-    for (let i = 0; i < 3; i++) v75Mesh('st_tw' + i, () => new THREE.CylinderGeometry(1.2 + i * 0.5, 0.3 + i * 0.2, 2.2, 14, 1, true), C[i % 2 ? 2 : 0], true, x, wy + 0.6 + i * 1.6, z, T, (m, q) => { const g = q < 0.15 ? q / 0.15 : q > 0.85 ? (1 - q) / 0.15 : 1; m.scale.set(g, g, g); m.rotation.y += 0.35; m.material.opacity = 0.35 * g; });
-    for (let i = 0; i < Math.round(14 * v75Mob()); i++) { const a0 = i / 14 * 6.28, h0 = Math.random() * 4; v75Mesh('cs_streak', () => new THREE.PlaneGeometry(2.6, 0.12), C[i % 3 ? 0 : 2], true, x, wy, z, T, (m, q) => { const a = a0 + q * 18, r = 1 + h0 * 0.35; m.position.set(x + Math.cos(a) * r, wy + 0.3 + h0 + Math.sin(q * 9) * 0.3, z + Math.sin(a) * r); m.rotation.y = -a + Math.PI / 2; m.scale.x = 0.5; m.material.opacity = Math.sin(q * Math.PI) * 0.9; }); }
-    if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { const up = q < 0.25 ? q / 0.25 : q > 0.82 ? 1 - (q - 0.82) / 0.18 : 1; fish.position.set(x + Math.sin(q * 30) * 0.15, wy + up * 3.6, z); fish.rotation.set(Math.sin(q * 20) * 0.5, yaw + q * 25, Math.cos(q * 17) * 0.6); if (q > 0.97 && !fish._sp) { fish._sp = 1; done(); } } });
+    for (let i = 0; i < 3; i++) v75Mesh('st_tw' + i, () => new THREE.CylinderGeometry(1.2 + i * 0.5, 0.3 + i * 0.2, 2.2, 14, 1, true), C[i % 2 ? 2 : 0], true, x, wy + 1 + i * 2.9, z, T, (m, q) => { const g = (q < 0.15 ? q / 0.15 : q > 0.85 ? (1 - q) / 0.15 : 1) * 1.9; m.scale.set(g, g, g); m.rotation.y += 0.35; m.material.opacity = 0.35 * g; });
+    for (let i = 0; i < Math.round(26 * v75Mob()); i++) { const a0 = i / 26 * 6.28, h0 = Math.random() * 7.5; v75Mesh('cs_streak', () => new THREE.PlaneGeometry(2.6, 0.12), C[i % 3 ? 0 : 2], true, x, wy, z, T, (m, q) => { const a = a0 + q * 18, r = 1.6 + h0 * 0.55; m.position.set(x + Math.cos(a) * r, wy + 0.3 + h0 + Math.sin(q * 9) * 0.3, z + Math.sin(a) * r); m.rotation.y = -a + Math.PI / 2; m.scale.x = 0.5; m.material.opacity = Math.sin(q * Math.PI) * 0.9; }); }
+    if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { const up = q < 0.25 ? q / 0.25 : q > 0.82 ? 1 - (q - 0.82) / 0.18 : 1; fish.position.set(x + Math.sin(q * 30) * 0.25, wy + up * 6, z); fish.rotation.set(Math.sin(q * 20) * 0.5, yaw + q * 25, Math.cos(q * 17) * 0.6); if (q > 0.97 && !fish._sp) { fish._sp = 1; done(); } } });
   } else if (el === 'ice') {
     const s = fish ? Math.min(2.6, Math.max(0.45, Math.min(+cm || 60, 160) / 42)) : 1;
-    const blk = v75Mesh('st_ice', () => new THREE.BoxGeometry(1, 1, 1), 0xb3e5fc, true, x, wy + 0.45, z, T, (m, q) => { const g = Math.min(1, q / 0.12); m.scale.set(s * 1.35 * g, s * 0.8 * g, s * 0.85 * g); m.rotation.y = yaw; m.material.opacity = q > 0.88 ? 0.45 * (1 - (q - 0.88) / 0.12) : 0.45; });
-    v75Mesh('frost', () => new THREE.CircleGeometry(1, 32), C[0], true, x, wy + 0.06, z, T, (m, q) => { m.rotation.x = -Math.PI / 2; m.scale.setScalar(0.6 + Math.min(1, q * 5) * 0.9 * s); m.material.opacity = 0.35 * (1 - q * q); });
+    const blk = v75Mesh('st_ice', () => new THREE.BoxGeometry(1, 1, 1), 0xb3e5fc, true, x, wy + 0.45, z, T, (m, q) => { const g = Math.min(1, q / 0.12); m.scale.set(s * 1.7 * g, s * 1.05 * g, s * 1.1 * g); m.rotation.y = yaw; m.material.opacity = q > 0.88 ? 0.45 * (1 - (q - 0.88) / 0.12) : 0.45; });
+    v75Mesh('frost', () => new THREE.CircleGeometry(1, 32), C[0], true, x, wy + 0.06, z, T, (m, q) => { m.rotation.x = -Math.PI / 2; m.scale.setScalar(0.8 + Math.min(1, q * 5) * 1.6 * s); m.material.opacity = 0.35 * (1 - q * q); });
     for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; v75Glow(C[2], 0.5, x, wy + 0.5, z, T, (o, q) => { o.position.set(x + Math.cos(a + q * 2) * s * 0.8, wy + 0.4 + Math.sin(q * 6 + i) * 0.3, z + Math.sin(a + q * 2) * s * 0.8); o.material.opacity = (0.6 + Math.random() * 0.4) * (1 - q); }); }
-    if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { fish.position.set(x, wy + 0.45, z); fish.rotation.set(0, yaw, 0); fish.traverse(o => { if (o.material && o.material.color && !o._ice) { o._ice = 1; o.material = o.material.clone(); o.material.color.lerp(new THREE.Color(0x9fe8ff), 0.6); } }); if (q > 0.88 && !fish._sp) { fish._sp = 1; for (let i = 0; i < Math.round(14 * v75Mob()); i++) { const a = Math.random() * 6.28, sp = 1.5 + Math.random() * 2.5; v75Mesh('cs_flake', () => new THREE.OctahedronGeometry(0.16, 0), C[i % 2 ? 0 : 2], true, x, wy + 0.4, z, 0.8, (m, k) => { m.position.set(x + Math.cos(a) * sp * k, wy + 0.4 + Math.sin(k * Math.PI) * 1.6, z + Math.sin(a) * sp * k); m.rotation.y = k * 9; m.scale.setScalar(1.6); m.material.opacity = 1 - k; }); } done(); } } });
+    if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { fish.position.set(x, wy + 0.45, z); fish.rotation.set(0, yaw, 0); fish.traverse(o => { if (o.material && o.material.color && !o._ice) { o._ice = 1; o.material = o.material.clone(); o.material.color.lerp(new THREE.Color(0x9fe8ff), 0.6); } }); if (q > 0.88 && !fish._sp) { fish._sp = 1; for (let i = 0; i < Math.round(30 * v75Mob()); i++) { const a = Math.random() * 6.28, sp = 2.5 + Math.random() * 4; v75Mesh('cs_flake', () => new THREE.OctahedronGeometry(0.16, 0), C[i % 2 ? 0 : 2], true, x, wy + 0.4, z, 0.8, (m, k) => { m.position.set(x + Math.cos(a) * sp * k, wy + 0.4 + Math.sin(k * Math.PI) * 3, z + Math.sin(a) * sp * k); m.rotation.y = k * 9; m.scale.setScalar(2.4); m.material.opacity = 1 - k; }); } done(); } } });
   } else if (el === 'fire') {
-    v75Mesh('fp', () => new THREE.ConeGeometry(1, 1, 16, 1, true), C[1], true, x, wy, z, T, (m, q) => { const h = 4.5 * Math.sin(Math.min(1, q * 3) * Math.PI / 2) * (q > 0.85 ? (1 - q) / 0.15 : 1); m.scale.set(1.1, Math.max(0.01, h), 1.1); m.position.y = wy + h / 2; m.rotation.y = q * 8; m.material.opacity = 0.6; });
-    for (let i = 0; i < Math.round(16 * v75Mob()); i++) { const a = Math.random() * 6.28, r = 0.4 + Math.random() * 0.8, t0 = Math.random() * 0.6; v75Glow(C[i % 3 === 0 ? 2 : i % 2 ? 0 : 1], 0.7, x, wy, z, T, (o, q) => { const k = (q + t0) % 1; o.position.set(x + Math.cos(a) * r, wy + k * 4, z + Math.sin(a) * r); o.material.opacity = (1 - k) * 0.95; }); }
-    if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { const h = q < 0.2 ? q / 0.2 : q > 0.82 ? 1 - (q - 0.82) / 0.18 : 1; fish.position.set(x, wy + h * 2.4 + Math.sin(q * 40) * 0.08, z); fish.rotation.set(0, yaw, Math.sin(q * 30) * 0.5 + (q > 0.82 ? (q - 0.82) * 8 : 0)); if (q > 0.97 && !fish._sp) { fish._sp = 1; for (let i = 0; i < 5; i++) v70Puff(x + (Math.random() - 0.5), wy + 0.3, z + (Math.random() - 0.5), 0xeceff1, 0.7, 2, 0, 0, 1.4, 0.5); done(); } } });
+    v75Mesh('fp', () => new THREE.ConeGeometry(1, 1, 16, 1, true), C[1], true, x, wy, z, T, (m, q) => { const h = 9 * Math.sin(Math.min(1, q * 3) * Math.PI / 2) * (q > 0.85 ? (1 - q) / 0.15 : 1); m.scale.set(2.2, Math.max(0.01, h), 2.2); m.position.y = wy + h / 2; m.rotation.y = q * 8; m.material.opacity = 0.6; });
+    for (let i = 0; i < Math.round(32 * v75Mob()); i++) { const a = Math.random() * 6.28, r = 0.6 + Math.random() * 1.6, t0 = Math.random() * 0.6; v75Glow(C[i % 3 === 0 ? 2 : i % 2 ? 0 : 1], 1.1, x, wy, z, T, (o, q) => { const k = (q + t0) % 1; o.position.set(x + Math.cos(a) * r, wy + k * 8, z + Math.sin(a) * r); o.material.opacity = (1 - k) * 0.95; }); }
+    if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { const h = q < 0.2 ? q / 0.2 : q > 0.82 ? 1 - (q - 0.82) / 0.18 : 1; fish.position.set(x, wy + h * 4 + Math.sin(q * 40) * 0.1, z); fish.rotation.set(0, yaw, Math.sin(q * 30) * 0.5 + (q > 0.82 ? (q - 0.82) * 8 : 0)); if (q > 0.97 && !fish._sp) { fish._sp = 1; for (let i = 0; i < 5; i++) v70Puff(x + (Math.random() - 0.5), wy + 0.3, z + (Math.random() - 0.5), 0xeceff1, 0.7, 2, 0, 0, 1.4, 0.5); done(); } } });
   } else if (el === 'thunder') {
-    const n = Math.max(2, Math.round(d * 6)); for (let i = 0; i < n; i++) setTimeout(() => { try { v75Bolt(x + (Math.random() - 0.5) * 2, wy + 16, z + (Math.random() - 0.5) * 2, x, wy + 1.2, z, C[i % 2 ? 0 : 2], 0.14, 0.18); if (i === 0) ENV.flash = Math.max(ENV.flash, 0.3); } catch (e) { } }, i * (d * 1000 / n));
-    v75Glow(C[2], 2.5, x, wy + 1.2, z, T, (o, q) => { o.material.opacity = (0.4 + Math.random() * 0.6) * (1 - q); });
-    if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { const h = q < 0.12 ? q / 0.12 : q > 0.85 ? 1 - (q - 0.85) / 0.15 : 1; fish.position.set(x + (Math.random() - 0.5) * 0.2, wy + h * 1.2 + (Math.random() - 0.5) * 0.15, z + (Math.random() - 0.5) * 0.2); fish.rotation.set((Math.random() - 0.5) * 0.4, yaw, (Math.random() - 0.5) * 0.6); if (q > 0.97 && !fish._sp) { fish._sp = 1; done(); } } });
+    const n = Math.max(3, Math.round(d * 10)); for (let i = 0; i < n; i++) setTimeout(() => { try { v75Bolt(x + (Math.random() - 0.5) * 3, wy + 22, z + (Math.random() - 0.5) * 3, x, wy + 1.8, z, C[i % 2 ? 0 : 2], 0.32, 0.2); for (let j = 0; j < 3; j++) { const a = Math.random() * 6.28; v75Bolt(x, wy + 1.8, z, x + Math.cos(a) * 3, wy + 0.2, z + Math.sin(a) * 3, C[2], 0.08, 0.15); } if (i === 0) ENV.flash = Math.max(ENV.flash, 0.3); } catch (e) { } }, i * (d * 1000 / n));
+    v75Glow(C[2], 5, x, wy + 1.8, z, T, (o, q) => { o.material.opacity = (0.4 + Math.random() * 0.6) * (1 - q); });
+    if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { const h = q < 0.12 ? q / 0.12 : q > 0.85 ? 1 - (q - 0.85) / 0.15 : 1; fish.position.set(x + (Math.random() - 0.5) * 0.35, wy + h * 1.8 + (Math.random() - 0.5) * 0.25, z + (Math.random() - 0.5) * 0.2); fish.rotation.set((Math.random() - 0.5) * 0.4, yaw, (Math.random() - 0.5) * 0.6); if (q > 0.97 && !fish._sp) { fish._sp = 1; done(); } } });
   } else {
-    for (let i = 0; i < 5; i++) { const a0 = i / 5 * 6.28; v75Glow(0xfff59d, 0.55, x, wy + 1.5, z, T, (o, q) => { const a = a0 + q * 14; o.position.set(x + Math.cos(a) * 0.8, wy + 1.6, z + Math.sin(a) * 0.8); o.material.opacity = 1 - q * q; }); }
+    for (let i = 0; i < 7; i++) { const a0 = i / 7 * 6.28; v75Glow(0xfff59d, 1, x, wy + 2, z, T, (o, q) => { const a = a0 + q * 14; o.position.set(x + Math.cos(a) * 1.4, wy + 2.2, z + Math.sin(a) * 1.4); o.material.opacity = 1 - q * q; }); }
     if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { const h = q < 0.15 ? q / 0.15 : q > 0.85 ? 1 - (q - 0.85) / 0.15 : 1; fish.position.set(x, wy + h * 0.9, z); fish.rotation.set(0, yaw + Math.sin(q * 12) * 0.4, Math.PI * 0.85 * h); if (q > 0.97 && !fish._sp) { fish._sp = 1; done(); } } });
   }
 }
@@ -12348,6 +12349,45 @@ function v77Fx(el, d, x, z, col, asp, cm) {
   x.onclick = e => { e.stopPropagation(); EVP.open = false; EVP.el.style.display = 'none'; }; h.appendChild(x); ['pointerdown', 'touchstart'].forEach(ev => h.addEventListener(ev, e => e.stopPropagation()));
   EVP.el.insertBefore(h, EVP.el.firstChild);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && EVP.open) { EVP.open = false; EVP.el.style.display = 'none'; } }); } catch (e) { } }
+// 🎁 쿠폰 (한 기기에 한 번)
+{ const _hs78 = handleSlash; handleSlash = function (text) { try { const cmd = String(text).replace(/^\/+/, '').replace(/\s+/g, '').replace(/-/g, '').toLowerCase(); if (cmd.startsWith('쿠폰')) { const code = cmd.slice(2), h = cyrb(code), C = { '46cvw5dpa6': 100000 }; state.cp78 = state.cp78 || {}; if (!C[h]) { say('🎁 쿠폰 번호가 맞지 않아요'); return true; } if (state.cp78[h]) { say('🎁 이미 받은 쿠폰이에요'); return true; } state.cp78[h] = Date.now(); state.gold += C[h]; saveGame(); try { updateTopHUD(); } catch (e) { } say('🎁 쿠폰 사용! +' + C[h].toLocaleString() + 'G'); return true; } } catch (e) { } return _hs78.apply(this, arguments); }; }
+// ============ 🐉 v78 : 낚시터마다 ★10 신화 어종 · ★10 크기 상한 확대 · ★8~9 보강 · 기절·던지기 이펙트 크게 ============
+// ---------- ★10 크기 상한 확대 (★11이 마지막이라 ★10 범위를 넓게) ----------
+S.forEach(s => s.fish.forEach(f => { if (f && f.g11 === 1 && f[2] < 680) f[2] = 680; })); try { MZ.forEach(z => z.fish.forEach(f => { if (f && f.g11 === 1 && f[2] < 680) f[2] = 680; })); } catch (e) { }
+// ---------- 🐉 신화 어종 (낚시터마다 1마리 · 조건 있을 때만 · 돌진 패턴) ----------
+const V78MYTH = [
+  [V73I.pier, '등대의 수호룡 · 청룡 농어', '#4fc3f7', .2, 'night'], [V73I.tetra, '콘크리트 바다뱀 · 테트라 서펜트', '#8d9aa0', .08, 'rain'], [V73I.rock, '파도를 가르는 자 · 은빛 해룡', '#cfd8dc', .15, 'rain'],
+  [V73I.boat, '대양의 왕 · 황금 청새치왕', '#ffd54f', .15, 'sib'], [V73I.fresh, '저수지의 이무기', '#5d6b4a', .1, 'night'], [V73I.beach, '모래폭풍 가오리왕', '#c8a46a', .8, 'rain'],
+  [V73I.est, '하구의 수문장 · 천년 철갑룡', '#6a7078', .2, 'night'], [V73I.egi, '심해의 군주 · 크라켄', '#8e2a4a', .5, 'night'], [V73I.strm, '계곡의 백룡 · 산신 산천어', '#e8eef2', .28, 'rain'],
+  [V73I.reef, '어초의 거인 · 강철 그루퍼', '#607d8b', .4, 'sib'], [V73I.deep, '해구의 눈 · 심연 리바이어던', '#1a237e', .25, 'night'], [V73I.storm, '폭풍신 · 뇌룡 백상아리', '#b3e5fc', .2, 'rain'],
+  [V73I.whis, '바위의 목소리 · 속삭임 해룡', '#9e9480', .15, 'sib'], [V73I.kim, '김씨의 숙명 · 바다 괴물 돗돔왕', '#3e3a36', .4, 'night'], [V73I.minji, '연못의 신 · 황금 비단용', '#ffb300', .3, 'sib'],
+  [A_TROP, '산호의 여왕 · 무지개 리바이어던', '#ff80ab', .25, 'night'], [A_GLA, '빙하의 심장 · 서리 고래', '#b3e5fc', .3, 'night'], [A_VOL, '불의 군주 · 화염룡', '#ff3d00', .2, 'rain'],
+  [A_MYS, '시간을 먹는 물고기', '#7e57c2', .3, 'night'], [A_FIN, '별을 삼킨 고래 · 코스모스', '#311b92', .3, 'night'], [A_ISL, '섬의 주인 · 바다 거북신', '#2e7d32', .6, 'sib']
+];
+V78MYTH.forEach(([si, n, col, asp, cond]) => { if (si < 0 || !S[si]) return; v73AddTo(S[si].fish, si, [n, 460, 690, .02, 4, col, asp], 'P', cond); const g = S[si].fish.find(f => f[0] === n); if (g) { g.myth = 1; g.g11 = 1; } });
+try { const mf = ['떠돌이 신화 · 대양을 업은 거북', 460, 690, .02, 4, '#4e6a3a', .6]; MZ.forEach(z => { v73AddTo(z.fish, A_MOV, mf); const g = z.fish.find(f => f[0] === mf[0]); if (g) { g.myth = 1; g.g11 = 1; } }); } catch (e) { }
+const v78MythNames = () => { const u = new Set(); S.forEach(s => s.fish.forEach(f => { if (f && f.myth) u.add(f[0]); })); try { MZ.forEach(z => z.fish.forEach(f => { if (f && f.myth) u.add(f[0]); })); } catch (e) { } return [...u]; };
+const v78MythHave = () => { const names = new Set(v78MythNames()), got = new Set(); for (const k in state.coll) { const n = k.split('|').slice(1).join('|'); if (names.has(n) && state.coll[k] > 0) got.add(n); } return got.size; };
+TITLES.push({ id: 'myth1', n: '신화를 만난 자', d: '신화 어종 1마리', ok: () => v78MythHave() >= 1 }, { id: 'myth5', n: '신화 사냥꾼', d: '신화 어종 5종', ok: () => v78MythHave() >= 5 }, { id: 'mythAll', n: '신화의 지배자', d: '신화 어종 전부', ok: () => v78MythHave() >= v78MythNames().length });
+{ const _sd78 = starDetails; starDetails = function (s) { let h = _sd78.apply(this, arguments); try { if (!h) return h; const i = S.indexOf(s), arr = i === A_MOV ? MZ[0].fish : s.fish, m = arr.find(f => f && f.myth); if (m) h += `<div style="font-size:11.5px;color:#ea80fc;margin:3px 0">🐉 신화 어종: ${known(i, m[0]) ? m[0] : '???'}${m.cond ? ' (' + V73COND[m.cond] + ')' : ''} · 신화 도감 ${v78MythHave()}/${v78MythNames().length}</div>`; } catch (e) { } return h; }; }
+// 신화 어종 돌진 : 5~7초마다 1초 동안 크게 당겨요 — 손을 떼야 해요
+const V78 = { key: null, t: 4, s: 0 };
+const v78Warn = document.createElement('div'); v78Warn.style.cssText = 'position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:70;display:none;pointer-events:none;font-size:22px;font-weight:900;color:#ea80fc;text-shadow:0 0 12px #000,0 2px 4px #000;white-space:nowrap'; v78Warn.textContent = '🐉 신화 어종이 돌진한다! 손을 떼세요!'; document.body.appendChild(v78Warn);
+function v78Myth(dt, maxT) {
+  if (!cur || !cur.f || !cur.f.myth || ph !== 'reel') { if (v78Warn.style.display !== 'none') v78Warn.style.display = 'none'; return; }
+  if (V78.key !== cur) { V78.key = cur; V78.t = 3.5; V78.s = 0; say(`🐉 신화 어종 「${cur.f[0]}」이(가) 걸렸다!!`); }
+  if (typeof V77 !== 'undefined' && V77.st > 0) { V78.s = 0; v78Warn.style.display = 'none'; return; }
+  if (V78.s > 0) { V78.s -= dt; if (held) ten += (75 + (cur.grade || 0) * 6) * dt; v78Warn.style.display = 'block'; v78Warn.style.transform = `translate(-50%,-50%) scale(${1 + Math.abs(Math.sin(elapsed * 12)) * 0.08})`; if (V78.s <= 0) { v78Warn.style.display = 'none'; V78.t = 5 + Math.random() * 2; } return; }
+  V78.t -= dt; if (V78.t <= 0) { V78.s = 1.0; try { tone && tone(180, 90, 0.25, 'sawtooth', 0.12); } catch (e) { } }
+}
+// ---------- ★8~9 비어 있던 낚시터 보강 ----------
+[[V73I.strm, ['바위틈 대왕 꺽지', 200, 290, .15, 3, '#7a6a4a', .35], 'B'], [V73I.whis, ['메아리 혹돔', 200, 290, .15, 3, '#c0605a', .4], 'B'], [V73I.minji, ['민지가 키운 대왕 붕어', 200, 280, .15, 3, '#b0904a', .4], 'B'],
+ [V73I.pier, ['청동 비늘 대농어', 300, 420, .06, 3, '#a08a60', .26], 'P'], [V73I.tetra, ['테트라 대왕 붕장어', 300, 420, .06, 3, '#7a7a5a', .09], 'B'], [V73I.beach, ['해변의 대왕 전자리상어', 300, 420, .06, 3, '#9a8a70', .3], 'B'],
+ [A_TROP, ['열대 대왕 바라쿠다', 300, 420, .06, 3, '#a8b8c0', .12], 'P'], [V73I.strm, ['용소의 대왕 산천어', 300, 420, .05, 3, '#8a6e9b', .28], 'P']
+].forEach(([si, f, cat]) => { if (si >= 0 && S[si]) v73AddTo(S[si].fish, si, f, cat); });
+try { [[0, ['산호 대왕 바리', 200, 290, .15, 3, '#d0603a', .4], 'B'], [2, ['용암 대왕 쏨뱅이', 200, 290, .15, 3, '#a03a2a', .4], 'B'], [3, ['안개 대왕 장어', 210, 300, .15, 3, '#7a8a90', .08], 'B']].forEach(([z, f, cat]) => v73AddTo(MZ[z].fish, A_MOV, f, cat)); } catch (e) { }
+try { v73CondSync(); } catch (e) { }
+
 // ==========================================
 // 16. 초기 실행
 // ==========================================
