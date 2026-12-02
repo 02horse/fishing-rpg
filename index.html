@@ -1221,7 +1221,7 @@ camera.fov = (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)')
 const IS_MOBILE = (() => { try { return ('ontouchstart' in window) || (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches); } catch (e) { return false; } })();
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 2.5 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -3233,7 +3233,7 @@ function updateEnvironment(dt){
   else{if(scene.background&&scene.background.isColor)skyCol(base[0],scene.background);
   if(scene.fog){skyCol(base[1],scene.fog.color);scene.fog.density=0.0085+ENV.fogI;}}
   skyGroup.visible=!inInterior;
-  hemiLight.intensity=(0.22+0.75*dl)*(1-0.3*ENV.dimI)+ENV.flash*1.5;
+  hemiLight.intensity=(0.22+0.75*dl)*(1-0.3*ENV.dimI)+ENV.flash*0.9;
   hemiLight.color.set(0x2b3d66).lerp(_a.set(0xdff5ff),dl);
   dirLight.intensity=(0.14+1.25*dl)*(1-0.65*ENV.dimI);
   dirLight.color.set(0x8fa6ff).lerp(_a.set(0xfff4d6),dl).lerp(_b.set(0xff9a66),sunset*0.6);
@@ -5576,14 +5576,14 @@ CEPH.push('꼴뚜기', '낙지', '흰오징어', '대왕문어', '창오징어',
 PRED.push('다금바리', '돗돔', '황다랑어', '대방어', '방어', '백상아리', '청새치', '갯장어', '귀상어', '강준치', '끄리', '황쏘가리', '곤들매기', '철갑 부시리', '황금 감성돔', '전설의 참다랑어', '대왕 눈다랑어');
 BOTTOM.push('성대', '홍어', '노랑가오리', '꼼치');
 function starTargets(i) {
-  const out = Array.from({ length: 10 }, () => []);
+  const out = Array.from({ length: GRADES.length }, () => []);
   S[i].fish.forEach(f => { const lo = calcGrade(f, f[1]), hi = calcGrade(f, Math.round(f[2] * 1.15)); for (let k = lo; k <= hi; k++) out[k].push(f); });
   return out;
 }
 function starDetails(s) {
   const i = S.indexOf(s); if (s.secret && (state.aff[s.secret] || 0) < SECRET_AFF) return '';
-  const T = starTargets(i), cols = ['#b0bec5', '#81c784', '#aed581', '#4fc3f7', '#ffb74d', '#ff8a65', '#ff5252', '#e040fb', '#ffd700', '#00e5ff'];
-  return `<details style="margin:4px 0"><summary style="cursor:pointer;color:#ffe082;font-size:12px">⭐ 별 1~10 대상어종 보기 · 별 = 크기</summary>${T.map((a, k) => `<div style="font-size:11.5px;color:${cols[k]};margin-top:2px"><b style="display:inline-block;min-width:38px">★ ${k + 1}</b> <span style="opacity:.75">(${gBand(k)})</span> ${a.length ? a.map(f => known(i, f[0]) || f[4] < 4 ? f[0] : '???').join(' · ') : '-'}</div>`).join('')}</details>`;
+  const T = starTargets(i), cols = ['#b0bec5', '#81c784', '#aed581', '#4fc3f7', '#ffb74d', '#ff8a65', '#ff5252', '#e040fb', '#ffd700', '#00e5ff', '#fff59d'];
+  return `<details style="margin:4px 0"><summary style="cursor:pointer;color:#ffe082;font-size:12px">⭐ 별 1~11 대상어종 보기 · 별 = 크기</summary>${T.map((a, k) => `<div style="font-size:11.5px;color:${cols[k]};margin-top:2px"><b style="display:inline-block;min-width:38px">★ ${k + 1}</b> <span style="opacity:.75">(${gBand(k)})</span> ${a.length ? a.map(f => known(i, f[0]) || f[4] < 4 ? f[0] : '???').join(' · ') : '-'}</div>`).join('')}</details>`;
 }
 
 // ==========================================
@@ -6818,8 +6818,8 @@ setInterval(() => { if (isModalOpen() && currentModal === 'sbops') renderModal()
 const BAR = { x: -24, z: -36 };
 state.bar = Object.assign({ herb: 0, gin: 0, drinks: 0, recent: [] }, state.bar || {});
 const NOTICE = {
-  id: 'n8', date: '2026-12-02', title: '📢 업데이트 공지',
-  items: ['🐳 움직이는 낚시터: 이제 진짜 거대 고래 등 위 뗏목이에요 — 고래가 헤엄치며 산호·빙산·용암·안개·폭풍·심해를 2분마다 지나가요 (물기둥·꼬리치기·지나가는 빙산/산호)', '🏞️ 낚시터마다 이름에 맞는 풍경: 폭풍의 심연은 늘 폭풍우·용오름, 계곡은 절벽·폭포·물살, 민지 연못은 숲속 작은 연못, 야항은 오징어배 집어등, 미스터리·별빛 해구 새 단장 등', '🐟 새 어종 약 100종 — 특히 ★6~9 대물이 낚시터마다 늘었어요', '🔑 조건 어종: 밤 · 비/폭풍 · 형제와 함께일 때만 나오는 물고기 (낚시터 정보의 ⭐별 보기에서 확인)', '📗 지역 도감: 한 낚시터의 어종을 다 모으면 골드 + 「○○ 마스터」 칭호']
+  id: 'n9', date: '2026-12-03', title: '📢 업데이트 공지',
+  items: ['🌠 ★11 「태초」 등급 추가 — 700cm 넘는 전설 개체 (아주 드물고 아주 어려워요, 판매가 ×4)', '🔄 각성 속성 다시 뽑기 — 대장간(🎪→🎣낚싯대) 각성 칸, 첫 1회 무료 · 이후 3,000G부터', '🐟 입질 속도 능력치 → 「쌍걸이」(낚을 때 한 마리 더)로 교체 · 새 스킬: 쌍걸이 · 흥정(판매가) · 보물 감각 (기존 집중·강심장·학습 포인트는 돌려드려요)', '📱 낚시하는 동안(던지기·입질·릴 감기·루어 액션) 채팅줄이 눌리지 않아요 · 채팅 내역은 「💬 열기/닫기」로 켜고 끄기 (길게 누르면 크게)', '📨 내 섬 오른쪽 위에 「형제 초대」 버튼 · 왼쪽 위 정보줄 겹침 정리 · 마을/폰 화면 최적화']
 };
 function noticeKey() { return new Date().toDateString(); }
 function showNotice(force) {
@@ -7596,16 +7596,16 @@ evRender = function () {
   const g = state.gr;
   if (EVP.tab === 'gr') {
     const m = grMods().raw, pc = k => (m[k] * 100).toFixed(1) + '%';
-    sec(`📈 Lv.${g.lv}${g.lv >= GRCAP ? ' (MAX)' : ` · 경험치 ${g.xp}/${grNeed(g.lv)}`}`, `스킬포인트 ${g.sp}\n현재 보너스: 대물 +${pc('size')} · 희귀 +${pc('rare')} · 입질 -${pc('bite')} · 난이도 -${pc('diff')} · 판매가 +${pc('gold')} · 경험치 +${pc('xp')}\n(스킬+직업+낚싯대 합산, 항목별 상한 있음)`, [['스킬 초기화 (800G)', grReset, state.gold < 800 || !Object.keys(g.sk).length]]);
+    sec(`📈 Lv.${g.lv}${g.lv >= GRCAP ? ' (MAX)' : ` · 경험치 ${g.xp}/${grNeed(g.lv)}`}`, `스킬포인트 ${g.sp}\n현재 보너스: 대물 +${pc('size')} · 희귀 +${pc('rare')} · 쌍걸이 +${pc('dbl')} · 보물 +${pc('tre')} · 난이도 -${pc('diff')} · 판매가 +${pc('gold')} · 경험치 +${pc('xp')}\n(스킬+직업+낚싯대 합산, 항목별 상한 있음)`, [['스킬 초기화 (800G)', grReset, state.gold < 800 || !Object.keys(g.sk).length]]);
     sec('🧠 스킬', GSK.map(s => `${s.n} ${g.sk[s.id] || 0}/${GSKMAX} — ${s.d}`).join('\n'), GSK.map(s => [s.n.split(' ')[0], () => grSkill(s.id), g.sp < 1 || (g.sk[s.id] || 0) >= GSKMAX]));
     sec('🎓 직업', `현재: ${(GJOB.find(j => j.id === g.job) || { n: '없음 (Lv.5부터 선택 · 첫 선택 무료, 이후 전직 1,000G)' }).n}\n` + GJOB.map(j => j.hid && !g.hid[j.id] ? `🔒 ??? — 조건: ${j.cond}` : `${j.n} — ${j.d}${j.hid ? ' (숨겨진 직업)' : ''}`).join('\n'), GJOB.filter(j => !j.hid || g.hid[j.id]).map(j => [j.n.split(' ')[0] + j.n.split(' ').slice(1).join(' '), () => grSetJob(j.id), g.lv < 5 || g.job === j.id, g.job === j.id]));
   } else if (EVP.tab === 'rod') {
     const r = rodGet();
-    sec(`🎣 내 낚싯대 +${r.plus}${r.awk ? ' · ' + RELEM[r.elem].n + ' 각성' : ''}`, r.opts.map((o, i) => `[${RTIER[o.t].n}] ${ROPT.find(x => x.k === o.k).n} ${o.k === 'bite' || o.k === 'diff' ? '-' : '+'}${(roptV(o, r.plus) * 100).toFixed(1)}%`).join('\n') + `\n낚싯대 조각 ${g.shards}개 · 이 낚싯대로 ${r.cnt}마리` + (r.awk ? '' : ` (각성 ${RAWK}마리)`), []);
+    sec(`🎣 내 낚싯대 +${r.plus}${r.awk ? ' · ' + RELEM[r.elem].n + ' 각성' : ''}`, r.opts.map((o, i) => `[${RTIER[o.t].n}] ${ROPT.find(x => x.k === o.k).n} ${o.k === 'diff' ? '-' : '+'}${(roptV(o, r.plus) * 100).toFixed(1)}%`).join('\n') + `\n낚싯대 조각 ${g.shards}개 · 이 낚싯대로 ${r.cnt}마리` + (r.awk ? '' : ` (각성 ${RAWK}마리)`), []);
     sec('🎲 옵션 재설정 (400G + 100G×강화)', '슬롯 하나를 새 옵션으로 바꿔요 (등급도 다시 결정)', r.opts.map((o, i) => [`${i + 1}번`, () => rodReroll(i), state.gold < 400 + 100 * r.plus]));
     sec('🔨 강화', `성공률 ${r.plus >= RPLUSMAX ? '-' : Math.round(RPLUSP[r.plus] * 100) + '%'} · 비용 ${r.plus >= RPLUSMAX ? '-' : Math.round(300 * Math.pow(r.plus + 1, 1.3)).toLocaleString() + 'G'}\n강화 1단계마다 옵션 효과 +5% · +5 이상 실패 시 1단계 하락 · 실패하면 조각 +1`, [['강화하기', rodPlus, r.plus >= RPLUSMAX]]);
     sec('🔥 재련 (조각 10개)', '옵션 하나의 등급을 한 단계 올려요 (최대 전설)', r.opts.map((o, i) => [`${i + 1}번`, () => rodForge(i), o.t >= 3 || g.shards < 10]));
-    sec('🌟 각성', r.awk ? `각성 완료: ${RELEM[r.elem].n} — ${Object.keys(RELEM[r.elem].add).join('/')} 보너스${r.plus >= 10 ? ' · 전설 외형(황금 고리)' : ' · 강화 +10이면 전설 외형'}` : `${RAWK}마리를 낚으면 번개·얼음·화염·바람 중 하나로 각성 (낚싯대 끝이 빛나요)`, [['각성하기', rodAwake, r.awk || r.cnt < RAWK]]);
+    sec('🌟 각성', r.awk ? `각성 완료: ${RELEM[r.elem].n} — ${Object.keys(RELEM[r.elem].add).map(v76KN).join('/')} 보너스${r.plus >= 10 ? ' · 전설 외형(황금 고리)' : ' · 강화 +10이면 전설 외형'}` : `${RAWK}마리를 낚으면 번개·얼음·화염·바람 중 하나로 각성 (낚싯대 끝이 빛나요)`, r.awk ? [[r.erc ? `🔄 속성 다시 뽑기 ${v76ReCost().toLocaleString()}G` : '🔄 속성 다시 뽑기 (1회 무료)', rodReElem, state.gold < v76ReCost()]] : [['각성하기', rodAwake, r.awk || r.cnt < RAWK]]);
   } else if (EVP.tab === 'duel') {
     const d = DU, peers = Object.values(mp.peers || {}).filter(p => p.uid !== duMe() && Date.now() - (p.updatedAt || 0) < 30000).length;
     sec('🥊 형제 낚시 대결', `3명까지 참가 · 패자는 참가비를 내고 승자가 상금을 가져가요 (참가비 최대 500G)\n전적 ${g.du.w}승 ${g.du.l}패 · 접속 형제 ${peers}명`, d && d.st !== 'done' ? [] : Object.keys(DUM).flatMap(k => [[DUM[k].n.split(' ')[0] + ' 연습/무료', () => duOpen(k, 180, 0)], [DUM[k].n.split(' ')[0] + ' 300G', () => duOpen(k, 180, 300), state.gold < 300]]));
@@ -8037,9 +8037,9 @@ if(window.visualViewport){document.getElementById('chat-input').addEventListener
     let frames=0,t0=performance.now(),low=0,lvl=0;
     const tick=()=>{frames++;const n=performance.now();
       if(n-t0>=2000){const fps=frames*1000/(n-t0);frames=0;t0=n;
-        if(!document.hidden&&fps<18){low++;}else low=0;
+        if(!document.hidden&&fps<24){low++;}else low=0;
         if(low>=3&&lvl<2){lvl++;low=0;
-          if(lvl===1){renderer.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1));renderer.setSize(window.innerWidth,window.innerHeight);try{say('⚙️ 부드럽게 하려고 화질을 조금 낮췄어요');}catch(e){}}
+          if(lvl===1){renderer.setPixelRatio(Math.min(1.25,window.devicePixelRatio||1));renderer.setSize(window.innerWidth,window.innerHeight);try{say('⚙️ 부드럽게 하려고 화질을 조금 낮췄어요');}catch(e){}}
           else{renderer.shadowMap.enabled=false;try{scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});}catch(e){}try{say('⚙️ 그림자를 껐어요 (더 부드럽게)');}catch(e){}}}}
       requestAnimationFrame(tick);};
     if(IS_MOBILE)requestAnimationFrame(tick);
@@ -8626,7 +8626,7 @@ let LP = false; try { LP = localStorage.getItem('fishLP') === '1'; } catch (e) {
 let _lpR = 0; { const _rr = renderer.render.bind(renderer); renderer.render = function (a, b) { if (LP) { const n = performance.now(); if (n - _lpR < 30) return; _lpR = n; } return _rr(a, b); }; }
 function lpSet(on, auto) {
   LP = !!on; try { localStorage.setItem('fishLP', on ? '1' : '0'); if (!auto) localStorage.setItem('fishLPuser', on ? '1' : '0'); } catch (e) { }
-  try { renderer.setPixelRatio(on ? 1 : Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 2.5 : 2)); renderer.setSize(window.innerWidth, window.innerHeight); renderer.shadowMap.enabled = !on; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } catch (e) { }
+  try { renderer.setPixelRatio(on ? 1 : Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2)); renderer.setSize(window.innerWidth, window.innerHeight); renderer.shadowMap.enabled = !on; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } catch (e) { }
   say(on ? (auto ? '🔋 배터리가 적어 절전 모드를 켰어요 (30fps·낮은 화질)' : '🔋 절전 모드 켜짐 (30fps·낮은 화질)') : '🔆 절전 모드 꺼짐 (원래 화질)');
 }
 if (LP) setTimeout(() => lpSet(true, true), 800);
@@ -8870,7 +8870,7 @@ function helpPanel() {
   }${sec('🏘️ 마을 · 메뉴', '⛵ 출항구(M): 낚시터 이동 · 📖 도감/어망(C): 도감·판매 · 🏅 기록/칭호(J): 내 기록·설정 · 👥 방/랭킹: 멀티 방 만들기·초대 링크<br>📱 휴대폰: 형제와 1:1 대화 · 🎪 이벤트 센터: 대회·성장·무게 맞히기 등 · ⚙️ 설정 · ❓ 도움말')
   }${sec('👥 형제와 함께', '방/랭킹 → <b>새 방 만들기</b> → <b>📤 초대 링크 공유</b>를 카톡으로 보내요. 링크를 누르면 자동으로 방에 입장!<br>잡은 물고기는 결과 창의 <b>📸 방에 자랑하기</b>로 채팅에 카드를 올리고, 형제는 👍😮🎣 반응을 눌러요.')
   }${sec('💬 채팅 · 모션', '채팅창에 <b>/춤 /ㅎㅇ /만세 /박수</b> 같은 명령을 입력하거나 🎭 버튼에서 고르세요. 새 모션: /생각 /으쓱 /근육 /기지개 /하품 /불끈 /아이고 /점검 /끄덕')
-  }${sec('⭐ 입질 등급 (★1~10)', '별 개수 = 물고기 크기예요. ★1 잔챙이(15cm 미만) · ★2 일반(15~30) · ★3 씨알 좋은(30~45) · ★4 힘찬(45~65) · ★5 대물(65~90) · ★6 거물(90~130) · ★7 전설(130~200) · ★8 신화(200~300) · ★9 대양(300~450) · <b>★10 심연(450cm 이상)</b>. 입질 때 뜨는 별이 잡힌 크기와 같아요. 판매가도 별마다 올라가요: ★2 ×1.05 · ★3 ×1.1 · ★4 ×1.2 · ★5 ×1.3 · ★6 ×1.45 · ★7 ×1.6 · ★8 ×1.8 · ★9 ×2.1 · ★10 ×2.5. 💎 표시는 잘 안 나오는 희귀종.')
+  }${sec('⭐ 입질 등급 (★1~11)', '별 개수 = 물고기 크기예요. ★1 잔챙이(15cm 미만) · ★2 일반(15~30) · ★3 씨알 좋은(30~45) · ★4 힘찬(45~65) · ★5 대물(65~90) · ★6 거물(90~130) · ★7 전설(130~200) · ★8 신화(200~300) · ★9 대양(300~450) · <b>★10 심연(450~700cm) · ★11 태초(700cm 이상)</b>. 입질 때 뜨는 별이 잡힌 크기와 같아요. 판매가도 별마다 올라가요: ★2 ×1.05 · ★3 ×1.1 · ★4 ×1.2 · ★5 ×1.3 · ★6 ×1.45 · ★7 ×1.6 · ★8 ×1.8 · ★9 ×2.1 · ★10 ×2.5 · ★11 은 ★10보다 한 번 더 크게. 💎 표시는 잘 안 나오는 희귀종.')
   }${sec('🧍 나만의 3D 모델', '무료 프로그램 <b>VRoid Studio</b>로 캐릭터를 만들어 <b>VRM</b>으로 내보내세요 (또는 Mixamo·무료 캐릭터 팩의 GLB).<br>👥 방/랭킹 → 닉네임 아래 <b>🧍 3D 모델(GLB/VRM) 불러오기</b> → 파일 선택. 뼈대를 자동으로 찾아 걷기·낚시·앉기·모션을 따라 움직여요. (지금은 내 화면에서만 보여요)')
   }${sec('💾 저장 · 팁', '기록은 <b>이 기기 브라우저</b>에 저장돼요. 설정에서 <b>백업</b>해 두세요. 비 오는 날·새벽·노을엔 대물이 잘 나와요. 🎵 음악·🔊 효과음·📳 진동은 ⚙️ 설정에서 바꿔요.')}
   <button id="hp-ok" style="width:100%;padding:12px;margin-top:6px;border:0;border-radius:12px;background:#ffd54f;font-weight:900;font-size:15px">알겠어요!</button></div>`;
@@ -9666,9 +9666,9 @@ GRADES.splice(0, GRADES.length,
   { n: '대물 입질', ic: '🔥', c: '#ffb74d', win: 0.82, dm: 1.4 }, { n: '거물 입질', ic: '🐋', c: '#ff8a65', win: 0.76, dm: 1.6 },
   { n: '전설의 입질', ic: '👑', c: '#ff5252', win: 0.7, dm: 1.8 }, { n: '신화의 입질', ic: '🌌', c: '#e040fb', win: 0.62, dm: 2.05 },
   { n: '대양의 입질', ic: '🔱', c: '#ffd700', win: 0.54, dm: 2.35 }, { n: '심연의 입질', ic: '🌀', c: '#00e5ff', win: 0.48, dm: 2.65 });
-function gBand(g) { g = Math.max(0, Math.min(9, g | 0)); return g >= 9 ? '450cm 이상' : g === 0 ? '15cm 미만' : `${GBAND[g]}~${GBAND[g + 1]}cm`; }
+function gBand(g) { const L = GBAND.length - 1; g = Math.max(0, Math.min(L, g | 0)); return g >= L ? GBAND[L] + 'cm 이상' : g === 0 ? '15cm 미만' : `${GBAND[g]}~${GBAND[g + 1]}cm`; }
 function gradeText(g, f) { const G = GRADES[g] || GRADES[0]; return `${'★'.repeat((g | 0) + 1)} ${G.ic} ${G.n.replace(/의? 입질$/, '')}${f && !f.special ? ' (' + gBand(g) + ')' : ''}${f && !f.special && f[3] <= 1.5 ? ' · 💎희귀종' : ''}`; }
-calcGrade = function (f, cm) { let g = 0; while (g < 9 && cm >= GBAND[g + 1]) g++; return g; };
+calcGrade = function (f, cm) { let g = 0; while (g < GBAND.length - 1 && cm >= GBAND[g + 1]) g++; return g; };
 { const _pf55 = pickFish;
   pickFish = function () {
     const r = _pf55.apply(this, arguments);
@@ -11282,7 +11282,7 @@ const GREEL = [{ k: 'reel', n: '고속형', ic: '🌀', nm: ['쌩쌩', '회오�
 const gmId = (kind, i, t) => `${kind}${i}_${t}`;
 function gmGet() { if (!state.gm) state.gm = { own: {}, rod: '', reel: '' }; return state.gm; }
 function gmStat(id) { if (!id) return null; const m = id.match(/^(rod|reel)(\d)_(\d)$/); if (!m) return null; const kind = m[1], i = +m[2], t = +m[3], T = GMT[t], D = kind === 'rod' ? GROD[i] : GREEL[i]; if (!T || !D) return null; const v = 0.025 * (t + 1); return { kind, i, t, T, D, v, name: `${T.n} ${D.nm[t]} ${kind === 'rod' ? '로드' : '릴'}`, txt: kind === 'rod' ? `${D.d} ${D.k === 'bite' || D.k === 'diff' ? '-' : '+'}${Math.round(v * 100)}%` : D.k === 'bal' ? `감기 +${Math.round(v * 60)}% · 장력 -${Math.round(v * 50)}%` : `${D.d} ${D.k === 'reel' ? '+' : '-'}${Math.round(v * 100)}%` }; }
-{ const _eb71b = envBonus; envBonus = function () { const E = _eb71b.apply(this, arguments); try { const s = gmStat(gmGet().rod); if (s) { if (s.D.k === 'size') E.size *= 1 + s.v; else if (s.D.k === 'rare') E.rare *= 1 + s.v; else if (s.D.k === 'bite') E.bite *= 1 - s.v; else E.diff *= 1 - s.v; } } catch (e) { } return E; }; }
+{ const _eb71b = envBonus; envBonus = function () { const E = _eb71b.apply(this, arguments); try { const s = gmStat(gmGet().rod); if (s) { if (s.D.k === 'size') E.size *= 1 + s.v; else if (s.D.k === 'rare') E.rare *= 1 + s.v; else if (s.D.k === 'diff') E.diff *= 1 - s.v; } } catch (e) { } return E; }; }
 { const _sb71 = setBonus; setBonus = function () { const b = _sb71.apply(this, arguments); try { const s = gmStat(gmGet().reel); if (s) { if (s.D.k === 'reel') b.reel += s.v; else if (s.D.k === 'resist') b.resist += s.v * 0.8; else { b.reel += s.v * 0.6; b.resist += s.v * 0.5 * 0.8; } } } catch (e) { } return b; }; }
 function renderGearModels() {
   const G = gmGet(); V71.gmT = V71.gmT == null ? 0 : V71.gmT; const wrap = document.createElement('div'); mBodyEl.appendChild(wrap);
@@ -11356,9 +11356,11 @@ document.body.appendChild(clog);
 const clogBtn = document.createElement('button'); clogBtn.id = 'chatlog71-btn'; clogBtn.textContent = '💬'; clogBtn.title = '채팅 기록 크게 보기';
 clogBtn.className = 'ctrl-btn'; clogBtn.style.cssText = 'flex:0 0 auto;padding:8px 10px;font-size:13px;white-space:nowrap;order:-3';
 { const inp0 = document.getElementById('chat-input'); if (inp0 && inp0.parentNode) inp0.parentNode.insertBefore(clogBtn, inp0); else document.body.appendChild(clogBtn); }
-V71.cm = (() => { try { const v = localStorage.getItem('chatMode71'); return v == null ? 1 : (+v || 0); } catch (e) { return 1; } })(); // 0 끔 · 1 최근 · 2 전체 기록
-const clogLbl = () => { const u = V71.unread || 0; clogBtn.textContent = ['🔕 채팅', '💬 채팅', '📜 크게'][V71.cm] + (V71.cm === 0 && u ? ` (${u})` : ''); clogBtn.style.background = V71.cm === 0 && u ? '#ff7043' : ''; clogBtn.title = '채팅창: 보기 → 크게 보기 → 끄기'; }; ['pointerdown', 'touchstart'].forEach(ev => clogBtn.addEventListener(ev, e => e.stopPropagation()));
-clogBtn.onclick = e => { e.stopPropagation(); V71.cm = (V71.cm + 1) % 3; V71.chatOpen = V71.cm === 2; try { localStorage.setItem('chatMode71', V71.cm); } catch (e2) { } clogLbl(); V71.unread = 0; say(['🔕 채팅창 숨김 — 새 채팅이 오면 버튼에 숫자가 떠요', '💬 채팅창: 형제들이 친 채팅이 최근 5개까지 계속 보여요', '📜 채팅창 크게: 최근 25개를 스크롤해서 봐요'][V71.cm]); clogLbl(); V71.clog = ''; chatTick(true); };
+V71.cm = (() => { try { const v = localStorage.getItem('chatMode76'); return v == null ? 0 : (+v || 0); } catch (e) { return 0; } })(); // 0 끔 · 1 최근 · 2 전체 기록
+const clogLbl = () => { const u = V71.unread || 0; clogBtn.textContent = (V71.cm === 0 ? '💬 열기' : V71.cm === 2 ? '📜 접기' : '💬 닫기') + (V71.cm === 0 && u ? ` (${u})` : ''); clogBtn.style.background = V71.cm === 0 && u ? '#ff7043' : ''; clogBtn.title = '채팅 내역 열기/닫기 · 길게 누르면 크게 보기'; }; ['pointerdown', 'touchstart'].forEach(ev => clogBtn.addEventListener(ev, e => e.stopPropagation()));
+const clogSet = (m, msg) => { V71.cm = m; V71.chatOpen = m === 2; try { localStorage.setItem('chatMode76', m); } catch (e2) { } V71.unread = 0; clogLbl(); if (msg) say(['💬 채팅 내역을 닫았어요 — 새 채팅이 오면 버튼에 숫자가 떠요', '💬 채팅 내역: 최근 5개가 보여요 (길게 누르면 크게)', '📜 채팅 내역 크게: 최근 25개를 스크롤해서 봐요'][m]); V71.clog = ''; chatTick(true); };
+clogBtn.onclick = e => { e.stopPropagation(); if (V71.lpDone) { V71.lpDone = false; return; } clogSet(V71.cm === 0 ? 1 : 0, true); };
+clogBtn.addEventListener('pointerdown', () => { clearTimeout(V71.lpT); V71.lpDone = false; V71.lpT = setTimeout(() => { V71.lpDone = true; clogSet(2, true); }, 550); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => clogBtn.addEventListener(ev, () => clearTimeout(V71.lpT)));
 clogLbl(); V71.chatOpen = V71.cm === 2;
 function chatLine(c) { const k = cardParse(c.text); const nick = esc41(c.nick || '?'), me = currentUser && c.uid === currentUser.uid; const body = k ? `📸 <b style="color:${k.col}">${esc41(k.name)} ${k.cm}cm</b> ${esc41(k.star)} <span style="opacity:.85">(${sizeRef(k.cm)})</span>` : esc41(String(c.text || '').slice(0, 80)); const tm = new Date(c.ts || Date.now()), hm = `${tm.getHours()}:${String(tm.getMinutes()).padStart(2, '0')}`; return `<div style="padding:1px 4px;border-radius:6px${Date.now() - (c.ts || 0) < 4000 ? ';background:rgba(255,213,79,.18)' : ''}"><span style="opacity:.55;font-size:10.5px">${hm}</span> <b style="color:${me ? '#81d4fa' : '#ffcc80'}">${nick}</b> ${body}</div>`; }
 function chatTick(force) {
@@ -11582,7 +11584,7 @@ function v72TownTick(dt) {
 V72.far = new Set();
 function v72NpcLod(dt) {
   V72.lod = (V72.lod || 0) - dt; if (V72.lod > 0) return; V72.lod = 0.5;
-  const on = scr === 'town' && !inInterior, R2 = IS_MOBILE ? 46 : 60;
+  const on = scr === 'town' && !inInterior, R2 = IS_MOBILE ? 36 : 56;
   NPCS.forEach(n => { const r = n.rig && n.rig.root; if (!r || r.parent !== townGroup) return; const far = on && Math.hypot(r.position.x - playerPos.x, r.position.z - playerPos.z) > R2;
     if (far && r.visible) { r.visible = false; V72.far.add(r); } else if (!far && V72.far.has(r)) { r.visible = true; V72.far.delete(r); } });
 }
@@ -12013,7 +12015,7 @@ function v73Scene(idx) {
     try {
       if (on) {
         if (scene.fog && F.fog) scene.fog.density += F.fog;
-        if (F.storm) { if (spotWaterMesh) spotWaterMesh.position.y = Math.sin(elapsed * 1.3) * 0.16; V73.lt -= dt; if (V73.lt <= 0) { V73.lt = v73R(3, 8); ENV.flash = 1; v73Lightning(v73R(-70, 70), v73R(70, 110)); } }
+        if (F.storm) { if (spotWaterMesh) spotWaterMesh.position.y = Math.sin(elapsed * 1.3) * 0.16; V73.lt -= dt; if (V73.lt <= 0) { V73.lt = v73R(3, 8); ENV.flash = Math.max(ENV.flash, 0.55); v73Lightning(v73R(-70, 70), v73R(70, 110)); } }
       }
     } catch (e) { }
     return r;
@@ -12032,7 +12034,7 @@ function v74BiteTag() { try { if ((ph === 'bite' || ph === 'reel') && cur && cur
       if (scr !== 'play' || !mp || !mp.peers) return; const overlay = document.getElementById('overlay-layer'), me = currentUser && currentUser.uid, v = new THREE.Vector3(), t = performance.now() / 1000;
       Object.values(mp.peers).forEach(p => {
         if (!p || p.uid === me || p.scr !== 'play' || p.spot !== spot || !p.bg || !(p.ph === 'bite' || p.ph === 'reel') || Date.now() - (p.updatedAt || 0) > 15000) return;
-        const pm = peerMeshes[p.uid]; if (!pm) return; const boss = p.bg === 'B', g = boss ? 6 : Math.max(0, Math.min(9, +p.bg || 0)), G = GRADES[g] || GRADES[0];
+        const pm = peerMeshes[p.uid]; if (!pm) return; const boss = p.bg === 'B', g = boss ? 6 : Math.max(0, Math.min(GRADES.length - 1, +p.bg || 0)), G = GRADES[g] || GRADES[0];
         if (p.ph === 'bite' && pm.bobber && pm.bobber.visible) v.copy(pm.bobber.position).add(_v74up); else v.copy(pm.rig.root.position).add(_v74hd);
         v.project(camera); if (v.z > 1) return; const x = (v.x * 0.5 + 0.5) * window.innerWidth, y = (-v.y * 0.5 + 0.5) * window.innerHeight;
         const el = document.createElement('div'); const col = boss ? '#ff5252' : G.c, nm = (p.nickname || '친구');
@@ -12091,7 +12093,7 @@ function v75Aura(rig, el, k, dt) {
 // 던지는 순간 : 캐릭터 → 찌 방향으로 속성 돌풍
 function v75CastStart(x, y, z, tx, tz, el, plus) {
   const C = V75C[el]; if (!C) return; const P = v75Pw(plus), dx = tx - x, dz = tz - z, L = Math.max(1, Math.hypot(dx, dz)), ux = dx / L, uz = dz / L, n = Math.round(14 * P * v75Mob());
-  v75Glow(C[1], 3.5 * P, x, y + 1.6, z, 0.45, (o, q) => { o.scale.setScalar((3.5 + q * 4) * P); o.material.opacity = 1 - q; });
+  v75Glow(C[1], 2 * P, x + ux * 1.2, y + 1.4, z + uz * 1.2, 0.4, (o, q) => { o.scale.setScalar((2 + q * 1.6) * P); o.material.opacity = 0.75 * (1 - q); });
   v75Mesh('cs_ring', () => new THREE.RingGeometry(0.8, 1.05, 40), C[0], true, x, y + 0.15, z, 0.6, (m, q) => { m.rotation.x = -Math.PI / 2; m.scale.setScalar((1 + q * 5) * P); m.material.opacity = 0.9 * (1 - q); });
   for (let i = 0; i < n; i++) { const off = (Math.random() - 0.5) * 2.4, sy = y + 0.8 + Math.random() * 2, d0 = Math.random() * 2, sp = (10 + Math.random() * 10) * P, ph = Math.random() * 6.28;
     if (el === 'wind') v75Mesh('cs_streak', () => new THREE.PlaneGeometry(2.6, 0.12), C[Math.random() < 0.3 ? 2 : 0], true, x, sy, z, 0.7, (m, q) => { const d = d0 + q * sp; m.position.set(x + ux * d - uz * (off + Math.sin(q * 6 + ph) * 1.2), sy + Math.sin(q * 5 + ph) * 0.6, z + uz * d + ux * (off + Math.sin(q * 6 + ph) * 1.2)); m.rotation.y = -Math.atan2(uz, ux); m.material.opacity = Math.sin(q * Math.PI) * 0.9; });
@@ -12099,7 +12101,7 @@ function v75CastStart(x, y, z, tx, tz, el, plus) {
     else if (el === 'ice') v75Mesh('cs_flake', () => new THREE.OctahedronGeometry(0.16, 0), C[Math.random() < 0.5 ? 0 : 2], true, x, sy, z, 0.8, (m, q) => { const d = d0 + q * sp * 0.6; m.position.set(x + ux * d - uz * off, sy - q * 0.8, z + uz * d + ux * off); m.rotation.y = q * 8; m.rotation.x = q * 5; m.material.opacity = 1 - q; });
     else if (i % 3 === 0) { const d = d0 + Math.random() * 5; v75Bolt(x + ux * d0, sy, z + uz * d0, x + ux * d - uz * off, sy - 0.5, z + uz * d + ux * off, C[Math.random() < 0.5 ? 0 : 2], 0.05, 0.2); }
   }
-  if (el === 'thunder') { try { ENV.flash = Math.max(ENV.flash, 0.35); } catch (e) { } }
+  if (el === 'thunder') { try { ENV.flash = Math.max(ENV.flash, 0.2); } catch (e) { } }
 }
 // 날아가는 찌 꼬리 (혜성처럼)
 function v75Trail(x, y, z, el, plus) {
@@ -12111,7 +12113,7 @@ function v75Trail(x, y, z, el, plus) {
 // 착수 대폭발
 function v75Land(x, y, z, el, plus) {
   const C = V75C[el]; if (!C) return; const P = v75Pw(plus), mob = v75Mob();
-  v75Glow(C[1], 5 * P, x, y + 0.6, z, 0.5, (o, q) => { o.scale.setScalar((5 + q * 5) * P); o.material.opacity = 1 - q; });
+  v75Glow(C[1], 3.5 * P, x, y + 0.6, z, 0.5, (o, q) => { o.scale.setScalar((3.5 + q * 3) * P); o.material.opacity = 0.85 * (1 - q); });
   for (let r = 0; r < 2; r++) v75Mesh('ld_ring', () => new THREE.RingGeometry(0.85, 1, 48), C[r ? 2 : 0], true, x, y + 0.08, z, 0.9 + r * 0.3, (m, q) => { m.rotation.x = -Math.PI / 2; m.scale.setScalar((0.5 + q * (6 + r * 3)) * P); m.material.opacity = 0.9 * (1 - q); });
   if (el === 'wind') {
     for (let i = 0; i < 3; i++) v75Mesh('tw_ring', () => new THREE.TorusGeometry(1, 0.08, 6, 30), C[i % 2 ? 2 : 0], true, x, y, z, 1.8, (m, q) => { m.rotation.x = Math.PI / 2; const h = (i + 1) * 1.4 * P * Math.min(1, q * 3); m.position.set(x + Math.sin(q * 9 + i) * 0.3, y + h, z); m.scale.setScalar((0.6 + i * 0.5 + q) * P); m.rotation.z += 0.4; m.material.opacity = (1 - q) * 0.85; });
@@ -12129,7 +12131,7 @@ function v75Land(x, y, z, el, plus) {
     for (let i = 0; i < Math.round(18 * mob); i++) { const a = Math.random() * 6.28, sp = 1 + Math.random() * 3; v75Mesh('cs_flake', () => new THREE.OctahedronGeometry(0.16, 0), C[2], true, x, y + 0.5, z, 1.6, (m, q) => { m.position.set(x + Math.cos(a) * sp * q, y + 0.5 + Math.sin(q * Math.PI) * 2.5, z + Math.sin(a) * sp * q); m.rotation.y = q * 10; m.material.opacity = 1 - q; }); }
   } else {
     v75Bolt(x + (Math.random() - 0.5) * 3, y + 22, z + (Math.random() - 0.5) * 3, x, y, z, C[0], 0.22 * P, 0.45); setTimeout(() => { try { v75Bolt(x + (Math.random() - 0.5) * 4, y + 18, z + (Math.random() - 0.5) * 4, x, y, z, C[2], 0.12 * P, 0.3); } catch (e) { } }, 120);
-    try { ENV.flash = Math.max(ENV.flash, 0.9); } catch (e) { }
+    try { ENV.flash = Math.max(ENV.flash, 0.5); } catch (e) { }
     for (let i = 0; i < Math.round(7 * mob); i++) { const a = i / 7 * 6.28, r = 2.5 * P; setTimeout(() => { try { v75Bolt(x, y + 0.2, z, x + Math.cos(a) * r, y + 0.1, z + Math.sin(a) * r, C[i % 2 ? 0 : 2], 0.05, 0.25); } catch (e) { } }, 60 + i * 40); }
     v75Glow(C[2], 2.5 * P, x, y + 0.5, z, 1.2, (o, q) => { o.material.opacity = (1 - q) * (0.5 + Math.random() * 0.5); });
   }
@@ -12161,6 +12163,135 @@ function v75Land(x, y, z, el, plus) {
       }
     } catch (e) { if (V75.err++ < 3) console.warn('v75 fx', e); }
   };
+}
+
+// ============ 🛠️ v76 : 속성 다시 뽑기 · 입질 속도 능력치 → 쌍걸이/보물 · 새 스킬 · ★11 · 모바일 채팅 오터치 방지 · 상단 겹침 · 마을 최적화 ============
+// ---------- ★11 태초 (700cm 이상) ----------
+GBAND.push(700);
+GRADES.push({ n: '태초의 입질', ic: '🌠', c: '#fff59d', win: 0.45, dm: 2.45 });
+GSTAR_P.push(4.0);
+// 전설 어종(★10급)이 아주 가끔 700cm 넘는 '태초' 개체로 나와요. 다른 별 확률은 그대로.
+{ const mark = arr => { if (!arr) return; let any = false; arr.forEach(f => { if (f && !f.special && f[4] >= 4 && f[2] >= 450) { f.g11 = 1; any = true; } }); if (!any) { let b = null; arr.forEach(f => { if (f && !f.special && (!b || f[2] > b[2])) b = f; }); if (b && b[2] >= 300) b.g11 = 2; } };
+  S.forEach(s => mark(s.fish)); try { MZ.forEach(z => mark(z.fish)); } catch (e) { } }
+{ const _st76 = starTargets; starTargets = function (i) { const out = _st76.apply(this, arguments); try { const L = GRADES.length - 1; if (out[L] && !out[L].length) S[i].fish.forEach(f => { if (f && f.g11 && !f.special) out[L].push(f); }); } catch (e) { } return out; }; }
+{ const _pf76 = pickFish;
+  pickFish = function () {
+    const r = _pf76.apply(this, arguments);
+    try {
+      if (r && r.f && r.f.g11 && !r.f.special && !r.boss && (r.f.g11 === 1 ? r.cm >= 450 : r.cm >= r.f[2] * 0.95) && Math.random() < 0.1) {
+        r.cm = 700 + Math.floor(Math.random() * 130); r.grade = calcGrade(r.f, r.cm); let E = null; try { E = envBonus(); } catch (e) { } r.dm = GRADES[r.grade].dm * ((E && E.diff) || 1);
+      }
+    } catch (e) { }
+    return r;
+  };
+}
+
+// ---------- 능력치 이름 ----------
+const V76KN = { size: '대물', rare: '희귀', bite: '입질', diff: '안정', gold: '판매가', xp: '경험치', dbl: '쌍걸이', tre: '보물' };
+function v76KN(k) { return V76KN[k] || k; }
+
+// ---------- 입질 속도 능력치 교체 → 🐟 쌍걸이 / 💎 보물 감각 ----------
+GSK.splice(0, GSK.length,
+  { id: 'eye', n: '👁️ 눈썰미', d: '희귀 어종 확률 (+2%/Lv)', k: 'rare', v: 0.02 },
+  { id: 'str', n: '💪 괴력', d: '대물 확률 (+1.5%/Lv)', k: 'size', v: 0.015 },
+  { id: 'dbl', n: '🐟 쌍걸이', d: '낚을 때 한 마리 더 (+2%/Lv)', k: 'dbl', v: 0.02 },
+  { id: 'deal', n: '💰 흥정', d: '판매가 (+2%/Lv)', k: 'gold', v: 0.02 },
+  { id: 'trs', n: '💎 보물 감각', d: '낚을 때 보물 발견 (+1%/Lv)', k: 'tre', v: 0.01 });
+{ const o = ROPT.find(x => x.k === 'bite'); if (o) { o.k = 'dbl'; o.n = '쌍걸이'; o.r = [1, 3]; } }
+RELEM.thunder.add = { dbl: 0.05 }; RELEM.wind.add = { rare: 0.05, dbl: 0.02 };
+{ const m = GJOB.find(j => j.id === 'master'); if (m) { m.add = { size: 0.04, rare: 0.04, dbl: 0.04 }; m.d = '대물 +4%, 희귀 +4%, 쌍걸이 +4%'; }
+  const x = GJOB.find(j => j.id === 'expl'); if (x) { x.add = { dbl: 0.05 }; x.d = '쌍걸이 +5%, 낚을 때 3% 보물 판정'; } }
+GROD[2] = { k: 'dbl', n: '쌍걸이형', ic: '🐟', nm: ['쌍둥이', '겹걸이', '풍어', '만선', '용왕의 그물'], d: '쌍걸이 확률', col: 0xf9a825 };
+grMods = function () {
+  const g = state.gr, a = { size: 0, rare: 0, bite: 0, diff: 0, gold: 0, xp: 0, dbl: 0, tre: 0 };
+  GSK.forEach(s => { a[s.k] += (g.sk[s.id] || 0) * s.v; });
+  const j = GJOB.find(x => x.id === g.job); if (j) for (const k in j.add) a[k] = (a[k] || 0) + j.add[k];
+  if (g.rod) { g.rod.opts.forEach(o => { a[o.k] = (a[o.k] || 0) + roptV(o, g.rod.plus); }); if (g.rod.awk && RELEM[g.rod.elem]) for (const k in RELEM[g.rod.elem].add) a[k] = (a[k] || 0) + RELEM[g.rod.elem].add[k]; }
+  const cap = { size: 0.30, rare: 0.30, bite: 0.20, diff: 0.20, gold: 0.20, xp: 0.60, dbl: 0.25, tre: 0.10 }; for (const k in a) a[k] = Math.min(cap[k] == null ? 0.3 : cap[k], a[k]);
+  return { size: 1 + a.size, rare: 1 + a.rare, bite: 1 - a.bite, diff: 1 - a.diff, gold: a.gold, xp: a.xp, dbl: a.dbl, tre: a.tre, raw: a };
+};
+function v76Dbl() { let p = grMods().dbl || 0; try { const s = gmStat(gmGet().rod); if (s && s.D.k === 'dbl') p += s.v; } catch (e) { } return Math.min(0.3, p); }
+// 예전 저장 데이터 옮기기 : 집중·강심장·학습 포인트 돌려주기, 낚싯대 '입질' 옵션 → '쌍걸이'
+setTimeout(() => {
+  try {
+    const g = state.gr; let ref = 0; ['foc', 'hrt', 'lrn'].forEach(k => { if (g.sk[k]) { ref += g.sk[k]; delete g.sk[k]; } });
+    let mv = 0; if (g.rod && g.rod.opts) g.rod.opts.forEach(o => { if (o.k === 'bite') { o.k = 'dbl'; o.b = Math.round(o.b * 0.75 * 10) / 10; mv++; } });
+    if (ref || mv) { if (ref) g.sp += ref; saveGame(); say(`🧠 스킬·능력치가 바뀌었어요${ref ? ` — 스킬 포인트 ${ref}개를 돌려드렸어요` : ''}${mv ? ' · 낚싯대 입질 옵션은 쌍걸이로 바뀌었어요' : ''} (🎪 성장 탭)`); }
+  } catch (e) { }
+}, 3500);
+{ const _oce76 = onCatchExtras;
+  onCatchExtras = function (c, price) {
+    const r = _oce76.apply(this, arguments);
+    try {
+      if (c && c.f && !c.f.special && !c.boss && !c.coop) {
+        const m = grMods(); if (m.tre > 0 && Math.random() < m.tre) ztRoll(false);
+        const p = v76Dbl(), last = state.inv[state.inv.length - 1];
+        if (p > 0 && Math.random() < p && last && last.name === c.f[0]) {
+          const cm2 = Math.max(c.f[1], Math.round(c.cm * (0.82 + Math.random() * 0.16)));
+          state.inv.push(Object.assign({}, last, { uid: Date.now() + Math.random(), cm: cm2, price: Math.max(1, Math.round(last.price * cm2 / Math.max(1, c.cm))) }));
+          const k = spot + '|' + c.f[0]; state.coll[k] = (state.coll[k] || 0) + 1; state.totalCaught = (state.totalCaught || 0) + 1;
+          setTimeout(() => say(`🐟🐟 쌍걸이! ${c.f[0]} ${cm2}cm 한 마리 더!`), 700);
+        }
+      }
+    } catch (e) { }
+    return r;
+  };
+}
+
+// ---------- 🔄 각성 속성 다시 뽑기 (첫 1회 무료) ----------
+function v76ReCost() { const r = state.gr.rod || {}; return r.erc ? Math.min(15000, 3000 * r.erc) : 0; }
+function rodReElem() {
+  const r = rodGet(); if (!r.awk) return; const c = v76ReCost(); if (state.gold < c) { say('골드가 부족해요'); return; }
+  state.gold -= c; const ks = Object.keys(RELEM).filter(k => k !== r.elem); r.elem = ks[Math.floor(Math.random() * ks.length)]; r.erc = (r.erc || 0) + 1;
+  say(`🔄 속성이 바뀌었다! → ${RELEM[r.elem].n}${c ? ` (-${c.toLocaleString()}G)` : ' (무료)'}`); saveGame(); try { rodGlow(); updateTopHUD(); } catch (e) { }
+}
+
+// ---------- 📱 낚시 중 채팅줄 오터치 방지 ----------
+{ const st = document.createElement('style'); st.textContent = `body.fishbusy76 #chat-input,body.fishbusy76 #chat-send,body.fishbusy76 #chatlog71-btn,body.fishbusy76 .bottom-row:first-child button,body.fishbusy76 #qchat71{pointer-events:none!important;opacity:.4!important;transition:opacity .2s}`; document.head.appendChild(st); }
+function v76BusyTick() {
+  const touch = IS_MOBILE || window.innerWidth < 760 || matchMedia('(pointer:coarse)').matches;
+  let busy = false; try { busy = touch && scr === 'play' && (ph === 'charge' || ph === 'fly' || ph === 'bite' || ph === 'reel' || (ph === 'wait' && isActiveStyle())) && document.activeElement !== document.getElementById('chat-input'); } catch (e) { }
+  if (busy !== V76.busy) { V76.busy = busy; document.body.classList.toggle('fishbusy76', busy); }
+}
+
+// ---------- 🧭 왼쪽 위 겹침 정리 ----------
+{ const st = document.createElement('style'); st.textContent = `#env-badge{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:calc(100vw - 24px)!important}
+@media (max-width:700px){.hud-pill{max-width:calc(100vw - 196px)!important;padding-left:8px!important;padding-right:8px!important;gap:6px!important}}`; document.head.appendChild(st); }
+function v76DockTick() {
+  try {
+    const mb = document.getElementById('menu-btn'); if (!mb) return; let x = mb.getBoundingClientRect().right + 8; const top0 = mb.getBoundingClientRect().top;
+    const list = [typeof DR !== 'undefined' && DR.el, typeof duHud !== 'undefined' && duHud].filter(e => e && getComputedStyle(e).display !== 'none' && e.offsetWidth > 0);
+    let row = 0; list.forEach(e => { const w = e.getBoundingClientRect().width; if (x + w > window.innerWidth - 8) { row++; x = 52; } e.style.left = x + 'px'; e.style.top = `calc(var(--dockTop,100px) + ${1 + row * 40}px)`; x += w + 8; });
+    if (V73.hud) { V73.hud.style.left = 'auto'; V73.hud.style.right = '10px'; V73.hud.style.transform = 'none'; V73.hud.style.maxWidth = 'calc(100vw - 140px)'; V73.hud.style.overflow = 'hidden'; V73.hud.style.textOverflow = 'ellipsis'; V73.hud.style.top = 'calc(var(--dockTop,100px) + 2px)'; }
+  } catch (e) { }
+}
+const V76 = { busy: false, t: 0 };
+{ const _ft76 = feelTick; feelTick = function (dt) { _ft76(dt); try { v76BusyTick(); V76.t -= dt; if (V76.t <= 0) { V76.t = 0.5; v76DockTick(); } } catch (e) { } }; }
+// ---------- 🏘️ 마을 최적화 : 폰은 그림자를 2프레임에 1번만 다시 그림 ----------
+{ let fc = 0; const _r76 = renderer.render.bind(renderer); renderer.render = function (a, b) { try { if (IS_MOBILE && renderer.shadowMap.enabled) { renderer.shadowMap.autoUpdate = false; if ((fc++ & 1) === 0) renderer.shadowMap.needsUpdate = true; } } catch (e) { } return _r76(a, b); }; }
+// ---------- 📨 내 섬에서 바로 보이는 초대 버튼 ----------
+{ const b = document.createElement('button'); b.id = 'islinv76'; b.textContent = '📨 형제 초대'; b.className = 'icon-btn';
+  b.style.cssText = 'position:fixed;right:10px;top:calc(var(--dockTop,100px) + 2px);z-index:46;display:none;padding:7px 11px;font-size:12.5px;font-weight:800;border-radius:12px;background:rgba(20,70,90,.92);border:1px solid #4fc3f7;color:#fff;touch-action:manipulation';
+  b.addEventListener('click', e => { e.stopPropagation(); try { if (!mp.roomId) { say('📨 초대는 형제들과 같은 방(👥 방 버튼)에 들어가 있을 때 보낼 수 있어요'); return; } v71Invite(); } catch (e2) { } });
+  ['pointerdown', 'touchstart'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation())); document.body.appendChild(b); V76.inv = b; }
+{ const _ft76b = feelTick; feelTick = function (dt) { _ft76b(dt); try { const on = inInterior === 'isl' && !(typeof ISL !== 'undefined' && ISL.visit) && !(typeof isModalOpen === 'function' && isModalOpen()); if (V76.inv && (V76.inv.style.display !== 'none') !== on) V76.inv.style.display = on ? 'block' : 'none'; } catch (e) { } }; }
+// ---------- 상단 정보줄: 폰에서는 골드를 '만' 단위로 줄여서 장소 이름이 안 잘리게 ----------
+function v76Short(n) { n = Math.floor(n || 0); if (n >= 100000000) return (Math.floor(n / 1e7) / 10) + '억'; if (n >= 100000) return (Math.floor(n / 1000) / 10) + '만'; return n.toLocaleString(); }
+{ const _uth76 = updateTopHUD; updateTopHUD = function () { const r = _uth76.apply(this, arguments); try { if (window.innerWidth < 700) { const g = document.getElementById('hud-gold'); if (g) { const t = `💰 ${v76Short(state.gold)} G`; if (g.textContent !== t) g.textContent = t; } const l = document.getElementById('hud-loc'); if (l) { const t2 = l.textContent.replace(/^📍 /, '').replace(/^평화로운 /, ''); if (t2 !== l.textContent) l.textContent = t2; } } } catch (e) { } return r; }; }
+// ---------- ⚪ 화면이 하얘지는 문제 : 낚시터를 옮길 때 이전 낚시터 그래픽 메모리 정리 + 그래픽이 끊기면 자동 복구 ----------
+function v76DisposeTree(root) {
+  const seen = new Set();
+  root.traverse(o => {
+    if (o.geometry && !o.geometry._keep && !seen.has(o.geometry)) { seen.add(o.geometry); try { o.geometry.dispose(); } catch (e) { } }
+    const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    ms.forEach(m => { if (!m || seen.has(m) || m._keep) return; seen.add(m); try { if (m.map && !m.map._keep && !seen.has(m.map)) { seen.add(m.map); m.map.dispose(); } m.dispose(); } catch (e) { } });
+  });
+}
+{ const _bsw76 = buildSpotWorld; buildSpotWorld = function () { try { v76DisposeTree(spotGroup); } catch (e) { } return _bsw76.apply(this, arguments); }; }
+{ const cv = renderer.domElement; let lost = false;
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (lost) return; lost = true; try { saveGame(); } catch (e2) { }
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b1e2b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:800;text-align:center;padding:20px'; d.innerHTML = '🎣 화면이 잠깐 끊겼어요<br><span style="font-size:12.5px;opacity:.75">저장하고 다시 불러올게요…</span>'; document.body.appendChild(d);
+    setTimeout(() => { try { saveGame(); } catch (e2) { } location.reload(); }, 1500); }, false);
 }
 
 // ==========================================
