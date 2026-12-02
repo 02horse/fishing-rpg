@@ -1135,8 +1135,8 @@ async function syncPlayerState(force = false, catchEvent = null) {
     room: roomKey(),
     jy: Number(jumpY.toFixed(2)),
     ph,
-    bobX: Number(bobWorldPos.x.toFixed(2)),
-    bobZ: Number(bobWorldPos.z.toFixed(2)),
+    bobX: Number((ph === 'fly' ? bobTargetPos.x : bobWorldPos.x).toFixed(2)),
+    bobZ: Number((ph === 'fly' ? bobTargetPos.z : bobWorldPos.z).toFixed(2)),
     ss: (() => { try { return spotSit ? 1 : 0; } catch (e) { return 0; } })(),
     rc: (() => { try { return RACE && RACE.st !== 'done' ? 1 : 0; } catch (e) { return 0; } })(),
     rodLv: state.gear.rod,
@@ -12168,7 +12168,7 @@ function v75Land(x, y, z, el, plus) {
 // ============ 🛠️ v76 : 속성 다시 뽑기 · 입질 속도 능력치 → 쌍걸이/보물 · 새 스킬 · ★11 · 모바일 채팅 오터치 방지 · 상단 겹침 · 마을 최적화 ============
 // ---------- ★11 태초 (700cm 이상) ----------
 GBAND.push(700);
-GRADES.push({ n: '태초의 입질', ic: '🌠', c: '#fff59d', win: 0.45, dm: 2.45 });
+GRADES.push({ n: '태초의 입질', ic: '🌠', c: '#fff59d', win: 0.4, dm: 2.6 });
 GSTAR_P.push(4.0);
 // 전설 어종(★10급)이 아주 가끔 700cm 넘는 '태초' 개체로 나와요. 다른 별 확률은 그대로.
 { const mark = arr => { if (!arr) return; let any = false; arr.forEach(f => { if (f && !f.special && f[4] >= 4 && f[2] >= 450) { f.g11 = 1; any = true; } }); if (!any) { let b = null; arr.forEach(f => { if (f && !f.special && (!b || f[2] > b[2])) b = f; }); if (b && b[2] >= 300) b.g11 = 2; } };
@@ -12247,7 +12247,7 @@ function rodReElem() {
 }
 
 // ---------- 📱 낚시 중 채팅줄 오터치 방지 ----------
-{ const st = document.createElement('style'); st.textContent = `body.fishbusy76 #chat-input,body.fishbusy76 #chat-send,body.fishbusy76 #chatlog71-btn,body.fishbusy76 .bottom-row:first-child button,body.fishbusy76 #qchat71{pointer-events:none!important;opacity:.4!important;transition:opacity .2s}`; document.head.appendChild(st); }
+{ const st = document.createElement('style'); st.textContent = `body.fishbusy76 #chat-input,body.fishbusy76 #chat-send,body.fishbusy76 #chatlog71-btn,body.fishbusy76 .bottom-row:first-child button,body.fishbusy76 #qchat71{pointer-events:none!important;opacity:.4!important;transition:opacity .2s}body.fishbusy76 #btn-harbor,body.fishbusy76 #btn-codex,body.fishbusy76 #btn-journal,body.fishbusy76 #btn-multi{visibility:hidden!important;pointer-events:none!important}body.fishbusy76 #act-btn{box-shadow:0 0 0 3px #ffd54f88,0 4px 14px rgba(0,0,0,.4)!important}`; document.head.appendChild(st); }
 function v76BusyTick() {
   const touch = IS_MOBILE || window.innerWidth < 760 || matchMedia('(pointer:coarse)').matches;
   let busy = false; try { busy = touch && scr === 'play' && (ph === 'charge' || ph === 'fly' || ph === 'bite' || ph === 'reel' || (ph === 'wait' && isActiveStyle())) && document.activeElement !== document.getElementById('chat-input'); } catch (e) { }
