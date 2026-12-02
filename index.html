@@ -2920,7 +2920,7 @@ window.addEventListener('pointercancel', e => { if (isDraggingCam && e.pointerId
 
 renderer.domElement.addEventListener('wheel', e => {
   e.preventDefault();
-  camDist = Math.max(6.5, Math.min(IS_MOBILE ? 38 : 30, camDist + e.deltaY * 0.012));
+  camDist = Math.max(5.5, Math.min(IS_MOBILE ? 40 : 32, camDist + e.deltaY * 0.012));
 }, { passive: false });
 
 // 모바일 가상 조이스틱
@@ -11416,6 +11416,36 @@ function bobMkTick() {
   bobMk.style.transform = `translate(-50%,-50%) scale(${sc.toFixed(3)})`; bobMk.style.borderColor = bite ? '#ff5252' : lead ? '#ffd54f' : 'rgba(255,255,255,.75)';
   const lb = bobMk.firstChild, txt = bite ? '❗ 챔질!' : lead ? '…!' : ''; if (lb.textContent !== txt) lb.textContent = txt; lb.style.color = bite ? '#ff8a80' : '#ffe082';
 }
+// 🔍 모바일 카메라 줌: 두 손가락 핀치 + ＋/－ 버튼 (PC 마우스 휠과 같게)
+const ZMIN = 5.5, ZMAX = () => (IS_MOBILE ? 40 : 32);
+function camZoom(f) { camDist = Math.max(ZMIN, Math.min(ZMAX(), camDist * f)); V71.zoomShow = 2.5; }
+(function () {
+  const cv = renderer.domElement; let pd = 0;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  cv.addEventListener('touchstart', e => { if (e.targetTouches.length === 2) { pd = dist(e.targetTouches); isDraggingCam = false; camPid = null; e.preventDefault(); } }, { passive: false });
+  cv.addEventListener('touchmove', e => { if (e.targetTouches.length === 2 && pd > 0) { const d = dist(e.targetTouches); if (d > 10) { camZoom(pd / d); pd = d; } isDraggingCam = false; camPid = null; e.preventDefault(); } }, { passive: false });
+  cv.addEventListener('touchend', e => { if (e.targetTouches.length < 2) pd = 0; });
+  const z = document.createElement('div'); z.id = 'zoom71'; z.style.cssText = 'position:fixed;right:8px;top:300px;z-index:29;display:none;flex-direction:column;gap:6px';
+  const mk = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'width:40px;height:38px;border-radius:12px;border:1px solid #ffffff44;background:rgba(10,30,44,.72);color:#fff;font-size:20px;font-weight:900;padding:0;touch-action:manipulation;-webkit-user-select:none;user-select:none'; let iv = null; const stop = () => { if (iv) { clearInterval(iv); iv = null; } }; b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); camZoom(f); stop(); iv = setInterval(() => camZoom(f), 90); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, stop)); b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); z.appendChild(b); return b; };
+  mk('＋', 0.9); mk('－', 1.11);
+  const lbl = document.createElement('div'); lbl.style.cssText = 'font-size:10px;color:#fff;text-align:center;text-shadow:0 1px 2px #000;opacity:0;transition:opacity .3s'; z.appendChild(lbl); V71.zoomLbl = lbl;
+  document.body.appendChild(z); V71.zoomEl = z;
+})();
+function zoomTick(dt) {
+  const z = V71.zoomEl; if (!z) return; const mob = IS_MOBILE || matchMedia('(pointer:coarse)').matches;
+  const on = mob && !isModalOpen() && !document.body.classList.contains('chatting') && !document.body.classList.contains('racing') && !WS.cur;
+  if (!on) { if (z.style.display !== 'none') z.style.display = 'none'; return; } z.style.display = 'flex';
+  V71.zoomShow = Math.max(0, (V71.zoomShow || 0) - dt); if (V71.zoomLbl) { V71.zoomLbl.style.opacity = V71.zoomShow > 0 ? '1' : '0'; V71.zoomLbl.textContent = `${Math.round(camDist)}m`; }
+  V71.zt = (V71.zt || 0) - dt; if (V71.zt > 0) return; V71.zt = 0.5;
+  try { // 겹치지 않는 자리 찾기: 미니맵·옆 버튼 아래, 달리기/점프·하단 바 위
+    let top = 230; const H = 84, vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.height > 0 && r.width > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+    const mini = [...document.querySelectorAll('canvas')].find(c => c.width === 160); if (vis(mini)) top = Math.max(top, mini.getBoundingClientRect().bottom + 10);
+    document.querySelectorAll('button').forEach(b => { if (b.closest('#zoom71') || !vis(b)) return; const r = b.getBoundingClientRect(); if (r.right > window.innerWidth - 60 && r.left > window.innerWidth * 0.45 && r.top < window.innerHeight * 0.45 && r.top > 90) top = Math.max(top, r.bottom + 10); });
+    let lim = window.innerHeight - 160; const hb = document.querySelector('.hud-bottom'); if (hb) lim = hb.getBoundingClientRect().top - 10; const rb = document.getElementById('run-btn'); if (vis(rb)) lim = Math.min(lim, rb.getBoundingClientRect().top - 10);
+    if (top + H > lim) { z.style.right = '68px'; top = Math.max(120, lim - H); } else z.style.right = '8px';
+    z.style.top = Math.round(top) + 'px';
+  } catch (e) { }
+}
 // PC: 엔터 = 채팅 입력
 window.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing) return; const a = document.activeElement, tg = a && a.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || tg === 'BUTTON') return;
@@ -11431,7 +11461,7 @@ function emoPanel() {
 
 { const _et71 = enterTown; enterTown = function () { const r = _et71.apply(this, arguments); try { if (inInterior !== 'isl') { if (ISL.built) islDispose(); ISL.visit = null; } } catch (e) { } return r; }; }
 // ---------- ⏱️ v71 매 프레임 ----------
-{ const _ct71 = contentTick; contentTick = function (dt) { const r = _ct71.apply(this, arguments); try { V71.t += dt; fkTick(dt); v71RodFx(dt); bobMkTick(); V71.ct = (V71.ct || 0) - dt; if (V71.ct <= 0) { V71.ct = 0.4; chatTick(); if (V71.inv && Date.now() > V71.inv.until) { V71.inv = null; ivBar.style.display = 'none'; } } V71.lastPh = ph; } catch (e) { if (V71.err++ < 3) console.warn('v71', e); } return r; }; }
+{ const _ct71 = contentTick; contentTick = function (dt) { const r = _ct71.apply(this, arguments); try { V71.t += dt; fkTick(dt); v71RodFx(dt); bobMkTick(); zoomTick(dt); V71.ct = (V71.ct || 0) - dt; if (V71.ct <= 0) { V71.ct = 0.4; chatTick(); if (V71.inv && Date.now() > V71.inv.until) { V71.inv = null; ivBar.style.display = 'none'; } } V71.lastPh = ph; } catch (e) { if (V71.err++ < 3) console.warn('v71', e); } return r; }; }
 
 // ============ 🧩 v72 : 수족관 공유 전시 · 날씨 주기 · 🎪 탭 정리 · 마을 최적화 ============
 const V72 = { t: 0, err: 0 };
