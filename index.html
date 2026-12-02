@@ -6818,8 +6818,8 @@ setInterval(() => { if (isModalOpen() && currentModal === 'sbops') renderModal()
 const BAR = { x: -24, z: -36 };
 state.bar = Object.assign({ herb: 0, gin: 0, drinks: 0, recent: [] }, state.bar || {});
 const NOTICE = {
-  id: 'n12', date: '2026-12-03', title: '📢 업데이트 공지',
-  items: ['🌠 ★11 「태초」 등급 추가 — 700cm 넘는 전설 개체 (아주 드물고 아주 어려워요, 판매가 ×4)', '🔄 각성 속성 다시 뽑기 — 대장간(🎪→🎣낚싯대) 각성 칸, 첫 1회 무료 · 이후 3,000G부터', '🐟 입질 속도 능력치 → 「쌍걸이」(낚을 때 한 마리 더)로 교체 · 새 스킬: 쌍걸이 · 흥정(판매가) · 보물 감각 (기존 집중·강심장·학습 포인트는 돌려드려요)', '📱 낚시하는 동안(던지기·입질·릴 감기·루어 액션) 채팅줄이 눌리지 않아요 · 채팅 내역은 「💬 열기/닫기」로 켜고 끄기 (길게 누르면 크게)', '📨 내 섬 오른쪽 위에 「형제 초대」 버튼 · 왼쪽 위 정보줄 겹침 정리 · 마을/폰 화면 최적화', '💫 낚싯대 +7강부터: 놓치기 직전에 물고기 기절 (+7 0.5초 ~ +10 0.9초) — 각성 속성마다 연출이 달라요 (바람=회오리로 띄움 · 얼음=얼려버림 · 불=불기둥 · 번개=벼락)', '🎪 이벤트 센터 창에 ✕ 닫기 버튼', '🐉 낚시터마다 ★10 신화 어종 1마리씩 (밤·비·형제와 함께 같은 조건에서만 · 싸우다 돌진하면 손을 떼세요!) · 신화 도감 칭호', '📏 ★10 물고기 최대 크기 확대 · ★8~9 어종 보강 · 기절·던지기·착수 이펙트 더 크게', '🧹 대상어종 정리: 겹치는 어종 정리 · 작은 크기는 「새끼 ○○」로 분리 (같은 물고기가 별 여러 칸에 덜 나와요) · 👹 모든 낚시터에 주인']
+  id: 'n13', date: '2026-12-03', title: '📢 업데이트 공지',
+  items: ['🌠 ★11 「태초」 등급 추가 — 700cm 넘는 전설 개체 (아주 드물고 아주 어려워요, 판매가 ×4)', '🔄 각성 속성 다시 뽑기 — 대장간(🎪→🎣낚싯대) 각성 칸, 첫 1회 무료 · 이후 3,000G부터', '🐟 입질 속도 능력치 → 「쌍걸이」(낚을 때 한 마리 더)로 교체 · 새 스킬: 쌍걸이 · 흥정(판매가) · 보물 감각 (기존 집중·강심장·학습 포인트는 돌려드려요)', '📱 낚시하는 동안(던지기·입질·릴 감기·루어 액션) 채팅줄이 눌리지 않아요 · 채팅 내역은 「💬 열기/닫기」로 켜고 끄기 (길게 누르면 크게)', '📨 내 섬 오른쪽 위에 「형제 초대」 버튼 · 왼쪽 위 정보줄 겹침 정리 · 마을/폰 화면 최적화', '💫 낚싯대 +7강부터: 놓치기 직전에 물고기 기절 (+7 0.5초 ~ +10 0.9초) — 각성 속성마다 연출이 달라요 (바람=회오리로 띄움 · 얼음=얼려버림 · 불=불기둥 · 번개=벼락)', '🎪 이벤트 센터 창에 ✕ 닫기 버튼', '🐉 낚시터마다 ★10 신화 어종 1마리씩 (밤·비·형제와 함께 같은 조건에서만 · 싸우다 돌진하면 손을 떼세요!) · 신화 도감 칭호', '📏 ★10 물고기 최대 크기 확대 · ★8~9 어종 보강 · 기절·던지기·착수 이펙트 더 크게', '🧹 대상어종 정리: 겹치는 어종 정리 · 작은 크기는 「새끼 ○○」로 분리 (같은 물고기가 별 여러 칸에 덜 나와요) · 👹 모든 낚시터에 주인', '🏷️ ★7 이상은 별마다 다른 네임드 물고기 · ★11은 낚시터마다 전용 「태초」 어종']
 };
 function noticeKey() { return new Date().toDateString(); }
 function showNotice(force) {
@@ -12465,6 +12465,50 @@ BOSSES.push(
 );
 BOSSES.forEach(b => { MARKET[b.name] = 1; });
 try { v73CondSync(); } catch (e) { }
+
+// ============ 🏷️ v80 : ★7 이상은 별마다 다른 네임드 · ★11 전용 「태초」 어종 ============
+// ---------- 1) ★7 이상 어종은 별 한 칸에만 (더 많이 겹치는 칸으로) ----------
+function v80Tidy(arr) {
+  if (!arr) return;
+  arr.forEach(f => {
+    if (!f || f.special || f.t11 || f[0] === '???') return;
+    if (f.g11 === 1 && f[1] < 450) f[1] = 450;
+    const lo = calcGrade(f, f[1]), hi = Math.max(lo, calcGrade(f, f[2] - 1)); if (hi < 6 || hi <= lo) return;
+    let best = lo, bw = -1; for (let k = lo; k <= hi; k++) { const a = Math.max(f[1], GBAND[k]), b = Math.min(f[2], GBAND[k + 1] != null ? GBAND[k + 1] - 1 : f[2]); if (b - a > bw) { bw = b - a; best = k; } }
+    f[1] = Math.max(f[1], GBAND[best]); if (GBAND[best + 1] != null) f[2] = Math.min(f[2], GBAND[best + 1] - 1);
+  });
+}
+S.forEach(s => v80Tidy(s.fish)); try { MZ.forEach(z => v80Tidy(z.fish)); } catch (e) { }
+// ---------- 2) 낚시터마다 ★11 전용 「태초」 어종 ----------
+const V80T = [[V73I.pier, '태초의 바다 수호신', '#80deea'], [V73I.tetra, '태초의 콘크리트 거신', '#90a4ae'], [V73I.rock, '태초의 파도 거인', '#b0bec5'], [V73I.boat, '태초의 대양 군주', '#ffd54f'], [V73I.fresh, '태초의 저수지 용왕', '#7cb342'], [V73I.beach, '태초의 모래 바다룡', '#d7b46a'],
+  [V73I.est, '태초의 강의 어머니', '#8d6e63'], [V73I.egi, '태초의 심해 촉수왕', '#ad1457'], [V73I.strm, '태초의 산신령', '#e0f2f1'], [V73I.reef, '태초의 암초 거인', '#78909c'], [V73I.deep, '태초의 심연 그 자체', '#0d1b4a'], [V73I.storm, '태초의 폭풍신', '#e1f5fe'],
+  [V73I.whis, '태초의 목소리', '#bcaaa4'], [V73I.kim, '태초의 김씨 전설', '#5d4037'], [V73I.minji, '태초의 연못 요정용', '#ffca28'], [A_TROP, '태초의 산호신', '#f48fb1'], [A_GLA, '태초의 얼음 거신', '#e3f2fd'], [A_VOL, '태초의 용암 거룡', '#ff6e40'],
+  [A_MYS, '태초의 수수께끼', '#9575cd'], [A_FIN, '태초의 별바다 고래', '#283593'], [A_ISL, '태초의 섬 거북', '#43a047'], [A_MOV, '태초의 대양 방랑자', '#37474f']];
+const V80BY = {};
+V80T.forEach(([si, n, col]) => { if (si < 0 || !S[si]) return; const f = [n, 700, 830, 0, 4, col, 0.3]; f.t11 = 1; MARKET[n] = 1; V80BY[si] = f; if (si === A_MOV) { try { MZ.forEach(z => { if (!z.fish.includes(f)) z.fish.push(f); }); } catch (e) { } } else S[si].fish.push(f); });
+// ★11이 뜨면 그 낚시터의 태초 어종으로 (확률은 그대로)
+{ const _pf80 = pickFish;
+  pickFish = function () {
+    const r = _pf80.apply(this, arguments);
+    try { if (r && r.f && !r.f.special && !r.boss && r.grade >= GRADES.length - 1 && !r.f.t11) { const t = V80BY[spot]; if (t) { r.f = t; let E = null; try { E = envBonus(); } catch (e) { } r.dm = GRADES[r.grade].dm * ((E && E.diff) || 1); r.legend = true; } } } catch (e) { }
+    return r;
+  };
+}
+starTargets = function (i) {
+  const out = Array.from({ length: GRADES.length }, () => []), L = GRADES.length - 1; const arr = i === A_MOV ? [].concat(...MZ.map(z => z.fish)) : S[i].fish, seen = new Set();
+  arr.forEach(f => { if (!f || f.special || seen.has(f[0])) return; seen.add(f[0]); if (f.t11) { out[L].push(f); return; } const lo = calcGrade(f, f[1]), hi = Math.min(L - 1, Math.max(lo, calcGrade(f, f[2] - 1))); for (let k = lo; k <= hi; k++) out[k].push(f); });
+  return out;
+};
+// ---------- 3) ★7~9가 한 마리뿐이던 낚시터에 다른 네임드 추가 ----------
+{ const A7 = [130, 199, .3], A8 = [205, 295, .15], A9 = [305, 440, .06];
+  [[V73I.rock, '갯바위 대왕 벵에돔', A7, '#3a4a5a', .38, 'B'], [V73I.fresh, '거대 가물치', A7, '#3a4a32', .28, 'P'], [V73I.est, '하구 대왕 숭어', A7, '#8a9aa0', .26, ''], [V73I.strm, '대왕 쏘가리', A7, '#8a7a4a', .3, 'P'], [V73I.whis, '속삭임 대왕 능성어', A7, '#7a5a40', .4, 'B'],
+   [V73I.tetra, '테트라 대왕 우럭', A8, '#4a4a4a', .35, 'B'], [V73I.fresh, '늪지 대왕 초어', A8, '#6d7a4a', .28, ''], [V73I.minji, '민지의 대왕 거북잉어', A8, '#8a7a3a', .4, 'B'], [A_TROP, '열대 대왕 그루퍼', A8, '#a0603a', .4, 'B'], [A_VOL, '화산 대왕 곰치', A8, '#7a1a0a', .1, 'B'],
+   [V73I.pier, '방파제 대왕 방어', A9, '#8fa8b0', .24, 'P'], [V73I.tetra, '테트라 대왕 문어', A9, '#a5675c', .5, 'C'], [V73I.rock, '갯바위 대왕 돗돔', A9, '#4a4540', .4, 'B'], [V73I.boat, '선상 대왕 황새치', A9, '#3f5f7a', .14, 'P'], [V73I.fresh, '저수지 대왕 철갑상어', A9, '#6a7078', .2, 'B'],
+   [V73I.beach, '해변 대왕 홍어', A9, '#8a7a6a', .8, 'B'], [V73I.est, '하구 대왕 메기', A9, '#4d4a40', .24, 'B'], [V73I.est, '강의 대왕 철갑상어', [310, 440, .05], '#5a6068', .2, 'B'], [V73I.egi, '야항 대왕 오징어', A9, '#c0504a', .4, 'C'], [V73I.egi, '야항 대왕 갑오징어', [305, 430, .05], '#b59d82', .55, 'C'],
+   [V73I.reef, '어초 대왕 다금바리', A9, '#5e4a3a', .4, 'B'], [V73I.whis, '속삭이는 대왕 혹돔', A9, '#c0504a', .4, 'B'], [V73I.kim, '김씨네 대왕 부시리', A9, '#8ca6ad', .25, 'P'], [V73I.minji, '연못 대왕 메기', A9, '#4d4a40', .26, 'B'], [A_TROP, '열대 대왕 돛새치', A9, '#3a5a9a', .15, 'P'],
+   [A_GLA, '빙하 대왕 송어', A9, '#a0c0d8', .3, 'P'], [A_VOL, '화산 대왕 가오리', A9, '#3a2a28', .8, 'B'], [A_MYS, '미스터리 대왕 그림자어', A9, '#303040', .3, ''], [A_ISL, '섬 대왕 다랑어', A9, '#27425c', .24, 'P']
+  ].forEach(([si, n, R, col, asp, cat]) => { if (si >= 0 && S[si]) v73AddTo(S[si].fish, si, [n, R[0], R[1], R[2], 3, col, asp], cat); });
+}
 
 // ==========================================
 // 16. 초기 실행
