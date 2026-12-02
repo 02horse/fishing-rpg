@@ -4079,7 +4079,7 @@ function animate(ts) {
 
       if (cur.boss) { bossT -= dt; if (bossT <= 0) { bossSurge = 1.1; bossT = 4.5 + Math.random() * 3; } if (bossSurge > 0) { bossSurge -= dt; if (held) ten += 42 * (1 + 0.3 * bossPh) * dt / (1 + 0.5 * coopCount()); } }
       if (cur.coop && prog > 100) prog = 100;
-      ten = Math.max(0, ten); rodStress(dt, ten / maxTension, rodLv);
+      ten = Math.max(0, ten); try { v77Stun(dt, maxTension); } catch (e) { } rodStress(dt, ten / maxTension, rodLv);
       const ratio = Math.min(1, prog / 100);
       bobWorldPos.z = bobTargetPos.z + (2.5 - bobTargetPos.z) * ratio;
       bobWorldPos.x = bobTargetPos.x + Math.sin(elapsed * (pull ? 18 : 6)) * (pull ? 0.55 : 0.15);
@@ -6818,8 +6818,8 @@ setInterval(() => { if (isModalOpen() && currentModal === 'sbops') renderModal()
 const BAR = { x: -24, z: -36 };
 state.bar = Object.assign({ herb: 0, gin: 0, drinks: 0, recent: [] }, state.bar || {});
 const NOTICE = {
-  id: 'n9', date: '2026-12-03', title: '📢 업데이트 공지',
-  items: ['🌠 ★11 「태초」 등급 추가 — 700cm 넘는 전설 개체 (아주 드물고 아주 어려워요, 판매가 ×4)', '🔄 각성 속성 다시 뽑기 — 대장간(🎪→🎣낚싯대) 각성 칸, 첫 1회 무료 · 이후 3,000G부터', '🐟 입질 속도 능력치 → 「쌍걸이」(낚을 때 한 마리 더)로 교체 · 새 스킬: 쌍걸이 · 흥정(판매가) · 보물 감각 (기존 집중·강심장·학습 포인트는 돌려드려요)', '📱 낚시하는 동안(던지기·입질·릴 감기·루어 액션) 채팅줄이 눌리지 않아요 · 채팅 내역은 「💬 열기/닫기」로 켜고 끄기 (길게 누르면 크게)', '📨 내 섬 오른쪽 위에 「형제 초대」 버튼 · 왼쪽 위 정보줄 겹침 정리 · 마을/폰 화면 최적화']
+  id: 'n10', date: '2026-12-03', title: '📢 업데이트 공지',
+  items: ['🌠 ★11 「태초」 등급 추가 — 700cm 넘는 전설 개체 (아주 드물고 아주 어려워요, 판매가 ×4)', '🔄 각성 속성 다시 뽑기 — 대장간(🎪→🎣낚싯대) 각성 칸, 첫 1회 무료 · 이후 3,000G부터', '🐟 입질 속도 능력치 → 「쌍걸이」(낚을 때 한 마리 더)로 교체 · 새 스킬: 쌍걸이 · 흥정(판매가) · 보물 감각 (기존 집중·강심장·학습 포인트는 돌려드려요)', '📱 낚시하는 동안(던지기·입질·릴 감기·루어 액션) 채팅줄이 눌리지 않아요 · 채팅 내역은 「💬 열기/닫기」로 켜고 끄기 (길게 누르면 크게)', '📨 내 섬 오른쪽 위에 「형제 초대」 버튼 · 왼쪽 위 정보줄 겹침 정리 · 마을/폰 화면 최적화', '💫 낚싯대 +7강부터: 놓치기 직전에 물고기 기절 (+7 0.5초 ~ +10 0.9초) — 각성 속성마다 연출이 달라요 (바람=회오리로 띄움 · 얼음=얼려버림 · 불=불기둥 · 번개=벼락)', '🎪 이벤트 센터 창에 ✕ 닫기 버튼']
 };
 function noticeKey() { return new Date().toDateString(); }
 function showNotice(force) {
@@ -7603,7 +7603,7 @@ evRender = function () {
     const r = rodGet();
     sec(`🎣 내 낚싯대 +${r.plus}${r.awk ? ' · ' + RELEM[r.elem].n + ' 각성' : ''}`, r.opts.map((o, i) => `[${RTIER[o.t].n}] ${ROPT.find(x => x.k === o.k).n} ${o.k === 'diff' ? '-' : '+'}${(roptV(o, r.plus) * 100).toFixed(1)}%`).join('\n') + `\n낚싯대 조각 ${g.shards}개 · 이 낚싯대로 ${r.cnt}마리` + (r.awk ? '' : ` (각성 ${RAWK}마리)`), []);
     sec('🎲 옵션 재설정 (400G + 100G×강화)', '슬롯 하나를 새 옵션으로 바꿔요 (등급도 다시 결정)', r.opts.map((o, i) => [`${i + 1}번`, () => rodReroll(i), state.gold < 400 + 100 * r.plus]));
-    sec('🔨 강화', `성공률 ${r.plus >= RPLUSMAX ? '-' : Math.round(RPLUSP[r.plus] * 100) + '%'} · 비용 ${r.plus >= RPLUSMAX ? '-' : Math.round(300 * Math.pow(r.plus + 1, 1.3)).toLocaleString() + 'G'}\n강화 1단계마다 옵션 효과 +5% · +5 이상 실패 시 1단계 하락 · 실패하면 조각 +1`, [['강화하기', rodPlus, r.plus >= RPLUSMAX]]);
+    sec('🔨 강화', `성공률 ${r.plus >= RPLUSMAX ? '-' : Math.round(RPLUSP[r.plus] * 100) + '%'} · 비용 ${r.plus >= RPLUSMAX ? '-' : Math.round(300 * Math.pow(r.plus + 1, 1.3)).toLocaleString() + 'G'}\n강화 1단계마다 옵션 효과 +5% · +5 이상 실패 시 1단계 하락 · 실패하면 조각 +1\n💫 +7부터: 줄이 끊어지거나 놓치기 직전에 물고기 기절 (+7 0.5초 · +8 0.6초 · +9 0.75초 · +10 0.9초, 한 번 낚을 때 1회 · +10은 2회)${r.plus >= 7 ? ' — ✅ 발동 중' : ''}`, [['강화하기', rodPlus, r.plus >= RPLUSMAX]]);
     sec('🔥 재련 (조각 10개)', '옵션 하나의 등급을 한 단계 올려요 (최대 전설)', r.opts.map((o, i) => [`${i + 1}번`, () => rodForge(i), o.t >= 3 || g.shards < 10]));
     sec('🌟 각성', r.awk ? `각성 완료: ${RELEM[r.elem].n} — ${Object.keys(RELEM[r.elem].add).map(v76KN).join('/')} 보너스${r.plus >= 10 ? ' · 전설 외형(황금 고리)' : ' · 강화 +10이면 전설 외형'}` : `${RAWK}마리를 낚으면 번개·얼음·화염·바람 중 하나로 각성 (낚싯대 끝이 빛나요)`, r.awk ? [[r.erc ? `🔄 속성 다시 뽑기 ${v76ReCost().toLocaleString()}G` : '🔄 속성 다시 뽑기 (1회 무료)', rodReElem, state.gold < v76ReCost()]] : [['각성하기', rodAwake, r.awk || r.cnt < RAWK]]);
   } else if (EVP.tab === 'duel') {
@@ -12294,6 +12294,60 @@ function v76DisposeTree(root) {
     setTimeout(() => { try { saveGame(); } catch (e2) { } location.reload(); }, 1500); }, false);
 }
 
+// ============ 💫 v77 : 낚싯대 +7강부터 '기절' — 놓치기 직전에 물고기가 잠깐 기절 ============
+const V77 = { st: 0, used: 0, cd: 0, p0: 0, key: null }, V77DUR = { 7: 0.5, 8: 0.6, 9: 0.75, 10: 0.9 };
+function v77Stun(dt, maxT) {
+  const r = state.gr.rod || {}, pl = Math.min(10, r.plus || 0); if (pl < 7 || !cur || cur.coop) return;
+  if (V77.key !== cur) { V77.key = cur; V77.used = 0; V77.cd = 0; V77.st = 0; }
+  V77.cd -= dt;
+  if (V77.st > 0) { V77.st -= dt; ten = Math.max(0, ten - maxT * 0.5 * dt); if (prog < V77.p0) prog = V77.p0; pull = false; jerkPh = 0; if (jerkT < 0.8) jerkT = 0.8; bossSurge = 0; return; }
+  const lim = pl >= 10 ? 2 : 1, danger = ten >= maxT * 0.88 || (prog > 2 && prog <= 10);
+  if (danger && V77.used < lim && V77.cd <= 0) {
+    V77.used++; V77.cd = 6; V77.st = V77DUR[pl]; V77.p0 = prog;
+    say(`💫 +${pl} 강화 효과! 물고기 기절 ${V77DUR[pl]}초${lim > 1 ? ` (${V77.used}/${lim})` : ''}`);
+    try { const b = bobberMesh.position, el = (r.awk && RELEM[r.elem]) ? r.elem : 'none', msg = `§ST|${spot}|${el}|${V77DUR[pl]}|${b.x.toFixed(2)}|${b.z.toFixed(2)}|${cur.f[5]}|${cur.f[6] || 0.3}|${cur.cm}`;
+      if (mp.roomId && currentUser) sendSpecial(msg); else v77Fx(el, V77DUR[pl], b.x, b.z, cur.f[5], cur.f[6] || 0.3, cur.cm); } catch (e) { }
+  }
+}
+// 속성별 기절 연출 (형제 화면에도 같이 보여요)
+function v77Fx(el, d, x, z, col, asp, cm) {
+  const wy = (spotWaterMesh ? spotWaterMesh.position.y : 0), T = d + 0.45, C = (typeof V75C !== 'undefined' && V75C[el]) || [0xfff59d, 0xffeb3b, 0xffffff];
+  let fish = null; try { fish = createFishMesh(col || '#9fb8c8', Math.min(+cm || 60, 160), +asp || 0.3); fish.position.set(x, wy, z); scene.add(fish); } catch (e) { }
+  const yaw = Math.random() * 6.28; if (fish) fish.rotation.y = yaw;
+  const done = () => { try { spawnSplash(x, z, 18); } catch (e) { } };
+  if (el === 'wind') {
+    for (let i = 0; i < 3; i++) v75Mesh('st_tw' + i, () => new THREE.CylinderGeometry(1.2 + i * 0.5, 0.3 + i * 0.2, 2.2, 14, 1, true), C[i % 2 ? 2 : 0], true, x, wy + 0.6 + i * 1.6, z, T, (m, q) => { const g = q < 0.15 ? q / 0.15 : q > 0.85 ? (1 - q) / 0.15 : 1; m.scale.set(g, g, g); m.rotation.y += 0.35; m.material.opacity = 0.35 * g; });
+    for (let i = 0; i < Math.round(14 * v75Mob()); i++) { const a0 = i / 14 * 6.28, h0 = Math.random() * 4; v75Mesh('cs_streak', () => new THREE.PlaneGeometry(2.6, 0.12), C[i % 3 ? 0 : 2], true, x, wy, z, T, (m, q) => { const a = a0 + q * 18, r = 1 + h0 * 0.35; m.position.set(x + Math.cos(a) * r, wy + 0.3 + h0 + Math.sin(q * 9) * 0.3, z + Math.sin(a) * r); m.rotation.y = -a + Math.PI / 2; m.scale.x = 0.5; m.material.opacity = Math.sin(q * Math.PI) * 0.9; }); }
+    if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { const up = q < 0.25 ? q / 0.25 : q > 0.82 ? 1 - (q - 0.82) / 0.18 : 1; fish.position.set(x + Math.sin(q * 30) * 0.15, wy + up * 3.6, z); fish.rotation.set(Math.sin(q * 20) * 0.5, yaw + q * 25, Math.cos(q * 17) * 0.6); if (q > 0.97 && !fish._sp) { fish._sp = 1; done(); } } });
+  } else if (el === 'ice') {
+    const s = fish ? Math.min(2.6, Math.max(0.45, Math.min(+cm || 60, 160) / 42)) : 1;
+    const blk = v75Mesh('st_ice', () => new THREE.BoxGeometry(1, 1, 1), 0xb3e5fc, true, x, wy + 0.45, z, T, (m, q) => { const g = Math.min(1, q / 0.12); m.scale.set(s * 1.35 * g, s * 0.8 * g, s * 0.85 * g); m.rotation.y = yaw; m.material.opacity = q > 0.88 ? 0.45 * (1 - (q - 0.88) / 0.12) : 0.45; });
+    v75Mesh('frost', () => new THREE.CircleGeometry(1, 32), C[0], true, x, wy + 0.06, z, T, (m, q) => { m.rotation.x = -Math.PI / 2; m.scale.setScalar(0.6 + Math.min(1, q * 5) * 0.9 * s); m.material.opacity = 0.35 * (1 - q * q); });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; v75Glow(C[2], 0.5, x, wy + 0.5, z, T, (o, q) => { o.position.set(x + Math.cos(a + q * 2) * s * 0.8, wy + 0.4 + Math.sin(q * 6 + i) * 0.3, z + Math.sin(a + q * 2) * s * 0.8); o.material.opacity = (0.6 + Math.random() * 0.4) * (1 - q); }); }
+    if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { fish.position.set(x, wy + 0.45, z); fish.rotation.set(0, yaw, 0); fish.traverse(o => { if (o.material && o.material.color && !o._ice) { o._ice = 1; o.material = o.material.clone(); o.material.color.lerp(new THREE.Color(0x9fe8ff), 0.6); } }); if (q > 0.88 && !fish._sp) { fish._sp = 1; for (let i = 0; i < Math.round(14 * v75Mob()); i++) { const a = Math.random() * 6.28, sp = 1.5 + Math.random() * 2.5; v75Mesh('cs_flake', () => new THREE.OctahedronGeometry(0.16, 0), C[i % 2 ? 0 : 2], true, x, wy + 0.4, z, 0.8, (m, k) => { m.position.set(x + Math.cos(a) * sp * k, wy + 0.4 + Math.sin(k * Math.PI) * 1.6, z + Math.sin(a) * sp * k); m.rotation.y = k * 9; m.scale.setScalar(1.6); m.material.opacity = 1 - k; }); } done(); } } });
+  } else if (el === 'fire') {
+    v75Mesh('fp', () => new THREE.ConeGeometry(1, 1, 16, 1, true), C[1], true, x, wy, z, T, (m, q) => { const h = 4.5 * Math.sin(Math.min(1, q * 3) * Math.PI / 2) * (q > 0.85 ? (1 - q) / 0.15 : 1); m.scale.set(1.1, Math.max(0.01, h), 1.1); m.position.y = wy + h / 2; m.rotation.y = q * 8; m.material.opacity = 0.6; });
+    for (let i = 0; i < Math.round(16 * v75Mob()); i++) { const a = Math.random() * 6.28, r = 0.4 + Math.random() * 0.8, t0 = Math.random() * 0.6; v75Glow(C[i % 3 === 0 ? 2 : i % 2 ? 0 : 1], 0.7, x, wy, z, T, (o, q) => { const k = (q + t0) % 1; o.position.set(x + Math.cos(a) * r, wy + k * 4, z + Math.sin(a) * r); o.material.opacity = (1 - k) * 0.95; }); }
+    if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { const h = q < 0.2 ? q / 0.2 : q > 0.82 ? 1 - (q - 0.82) / 0.18 : 1; fish.position.set(x, wy + h * 2.4 + Math.sin(q * 40) * 0.08, z); fish.rotation.set(0, yaw, Math.sin(q * 30) * 0.5 + (q > 0.82 ? (q - 0.82) * 8 : 0)); if (q > 0.97 && !fish._sp) { fish._sp = 1; for (let i = 0; i < 5; i++) v70Puff(x + (Math.random() - 0.5), wy + 0.3, z + (Math.random() - 0.5), 0xeceff1, 0.7, 2, 0, 0, 1.4, 0.5); done(); } } });
+  } else if (el === 'thunder') {
+    const n = Math.max(2, Math.round(d * 6)); for (let i = 0; i < n; i++) setTimeout(() => { try { v75Bolt(x + (Math.random() - 0.5) * 2, wy + 16, z + (Math.random() - 0.5) * 2, x, wy + 1.2, z, C[i % 2 ? 0 : 2], 0.14, 0.18); if (i === 0) ENV.flash = Math.max(ENV.flash, 0.3); } catch (e) { } }, i * (d * 1000 / n));
+    v75Glow(C[2], 2.5, x, wy + 1.2, z, T, (o, q) => { o.material.opacity = (0.4 + Math.random() * 0.6) * (1 - q); });
+    if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { const h = q < 0.12 ? q / 0.12 : q > 0.85 ? 1 - (q - 0.85) / 0.15 : 1; fish.position.set(x + (Math.random() - 0.5) * 0.2, wy + h * 1.2 + (Math.random() - 0.5) * 0.15, z + (Math.random() - 0.5) * 0.2); fish.rotation.set((Math.random() - 0.5) * 0.4, yaw, (Math.random() - 0.5) * 0.6); if (q > 0.97 && !fish._sp) { fish._sp = 1; done(); } } });
+  } else {
+    for (let i = 0; i < 5; i++) { const a0 = i / 5 * 6.28; v75Glow(0xfff59d, 0.55, x, wy + 1.5, z, T, (o, q) => { const a = a0 + q * 14; o.position.set(x + Math.cos(a) * 0.8, wy + 1.6, z + Math.sin(a) * 0.8); o.material.opacity = 1 - q * q; }); }
+    if (fish) V70.fx.push({ m: fish, t: 0, dur: T, k: 'arc', upd: q => { const h = q < 0.15 ? q / 0.15 : q > 0.85 ? 1 - (q - 0.85) / 0.15 : 1; fish.position.set(x, wy + h * 0.9, z); fish.rotation.set(0, yaw + Math.sin(q * 12) * 0.4, Math.PI * 0.85 * h); if (q > 0.97 && !fish._sp) { fish._sp = 1; done(); } } });
+  }
+}
+{ const _hs77 = handleSpecial; handleSpecial = function (c) {
+  const tx = String((c && c.text) || ''); if (!tx.startsWith('§ST|')) return _hs77.apply(this, arguments);
+  try { if (seenSp.has(c.id)) return; seenSp.add(c.id); const [, sp, el, d, x, z, col, asp, cm] = tx.split('|'); if (scr === 'play' && !inInterior && +sp === spot) v77Fx(el, +d || 0.5, +x, +z, col, +asp, +cm); } catch (e) { }
+}; }
+// 🎪 이벤트 센터 창에 닫기 버튼
+{ try { const h = document.createElement('div'); h.id = 'evhead77'; h.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:#0b1a22;border-bottom:1px solid #ffffff22;flex:0 0 auto'; h.innerHTML = '<b style="font-size:14px">🎪 이벤트 센터</b>';
+  const x = document.createElement('button'); x.textContent = '✕ 닫기'; x.style.cssText = 'flex:0 0 auto!important;width:auto!important;padding:6px 12px;border:0;border-radius:10px;background:#455a64;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;touch-action:manipulation';
+  x.onclick = e => { e.stopPropagation(); EVP.open = false; EVP.el.style.display = 'none'; }; h.appendChild(x); ['pointerdown', 'touchstart'].forEach(ev => h.addEventListener(ev, e => e.stopPropagation()));
+  EVP.el.insertBefore(h, EVP.el.firstChild);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && EVP.open) { EVP.open = false; EVP.el.style.display = 'none'; } }); } catch (e) { } }
 // ==========================================
 // 16. 초기 실행
 // ==========================================
