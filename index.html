@@ -11368,9 +11368,11 @@ function chatTick(force) {
   clog.style.bottom = bot + 'px'; clog.style.left = '8px';
   if (show && V71.cm === 2 && !logs.length) { }
   if (!show || (V71.cm === 0 && !chatting)) { if (clog.style.display !== 'none') clog.style.display = 'none'; return; } clog.style.display = 'flex';
-  const open = V71.chatOpen || chatting, list = open ? logs.slice(-25) : logs.slice(-5);
-  const sig = open + '|' + bot + '|' + list.map(c => c.id).join(',') + (force ? Math.random() : ''); if (sig === V71.clog) return; V71.clog = sig;
-  clog.style.maxHeight = open ? '42vh' : '118px'; clog.style.pointerEvents = open ? 'auto' : 'none'; clog.style.overflowY = open ? 'auto' : 'hidden'; clog.style.background = open ? 'rgba(8,24,36,.85)' : 'rgba(8,24,36,.38)'; clog.style.borderRadius = '10px'; clog.style.padding = '5px'; clog.style.justifyContent = open ? 'flex-start' : 'flex-end';
+  const topMode = !chatting && !V71.chatOpen && scr === 'play' && window.innerWidth < 760; // 모바일 낚시 중엔 위쪽(하늘)으로 → 찌·게이지 안 가림
+  if (topMode) { clog.style.top = 'calc(var(--dockTop,100px) + 84px)'; clog.style.bottom = 'auto'; clog.style.width = 'min(62vw,300px)'; } else { clog.style.top = 'auto'; clog.style.width = 'min(360px,64vw)'; }
+  const open = V71.chatOpen || chatting, list = open ? logs.slice(-25) : logs.slice(topMode ? -3 : -5);
+  const sig = open + '|' + topMode + '|' + bot + '|' + list.map(c => c.id).join(',') + (force ? Math.random() : ''); if (sig === V71.clog) return; V71.clog = sig;
+  clog.style.maxHeight = open ? '42vh' : topMode ? '74px' : '118px'; clog.style.pointerEvents = open ? 'auto' : 'none'; clog.style.overflowY = open ? 'auto' : 'hidden'; clog.style.background = open ? 'rgba(8,24,36,.85)' : 'rgba(8,24,36,.38)'; clog.style.borderRadius = '10px'; clog.style.padding = '5px'; clog.style.justifyContent = open ? 'flex-start' : 'flex-end';
   clog.innerHTML = list.length ? list.map(chatLine).join('') : `<div style="opacity:.75;padding:2px 6px">${mp.roomId ? '아직 채팅이 없어요' : '👥 방/랭킹에서 형제들과 같은 방에 들어가면 서로 친 채팅이 여기 보여요'}</div>`; if (open) clog.scrollTop = clog.scrollHeight;
 }
 document.head.insertAdjacentHTML('beforeend', '<style>.hud-bottom .bottom-row:first-child .emoji-btn{display:none!important}</style>');
@@ -11397,6 +11399,23 @@ document.head.insertAdjacentHTML('beforeend', '<style>.hud-bottom .bottom-row:fi
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', () => { if (document.body.classList.contains('chatting')) place(); }); window.visualViewport.addEventListener('scroll', () => { if (document.body.classList.contains('chatting')) place(); }); }
   const send = document.getElementById('chat-send'); if (send) send.addEventListener('pointerdown', e => { if (document.body.classList.contains('chatting')) e.preventDefault(); });
 })();
+// 🎈 모바일 찌 위치 표시 — 멀리 던져도 찌가 어디 있는지·입질이 왔는지 화면에 표시
+const bobMk = document.createElement('div'); bobMk.id = 'bobmk71';
+bobMk.style.cssText = 'position:fixed;left:0;top:0;z-index:24;pointer-events:none;display:none;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.85);box-shadow:0 0 10px rgba(0,0,0,.5);transition:border-color .1s';
+bobMk.innerHTML = '<span style="position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-weight:900;font-size:15px;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap"></span>';
+document.body.appendChild(bobMk);
+const _bv71 = new THREE.Vector3();
+function bobMkTick() {
+  const on = scr === 'play' && (IS_MOBILE || window.innerWidth < 760) && bobberMesh && bobberMesh.visible && (ph === 'wait' || ph === 'bite') && !isModalOpen();
+  if (!on) { if (bobMk.style.display !== 'none') bobMk.style.display = 'none'; return; }
+  _bv71.copy(bobberMesh.position); _bv71.project(camera); if (_bv71.z > 1) { bobMk.style.display = 'none'; return; }
+  const x = (_bv71.x + 1) / 2 * window.innerWidth, y = (1 - _bv71.y) / 2 * window.innerHeight, bite = ph === 'bite', t = performance.now() / 1000;
+  bobMk.style.display = 'block'; bobMk.style.left = x + 'px'; bobMk.style.top = y + 'px';
+  const lead = typeof leading !== 'undefined' && leading;
+  const sc = bite ? 1.25 + Math.abs(Math.sin(t * 12)) * 0.35 : lead ? 1.05 + Math.abs(Math.sin(t * 8)) * 0.15 : 0.85 + Math.sin(t * 2.5) * 0.06;
+  bobMk.style.transform = `translate(-50%,-50%) scale(${sc.toFixed(3)})`; bobMk.style.borderColor = bite ? '#ff5252' : lead ? '#ffd54f' : 'rgba(255,255,255,.75)';
+  const lb = bobMk.firstChild, txt = bite ? '❗ 챔질!' : lead ? '…!' : ''; if (lb.textContent !== txt) lb.textContent = txt; lb.style.color = bite ? '#ff8a80' : '#ffe082';
+}
 // PC: 엔터 = 채팅 입력
 window.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing) return; const a = document.activeElement, tg = a && a.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || tg === 'BUTTON') return;
@@ -11412,7 +11431,7 @@ function emoPanel() {
 
 { const _et71 = enterTown; enterTown = function () { const r = _et71.apply(this, arguments); try { if (inInterior !== 'isl') { if (ISL.built) islDispose(); ISL.visit = null; } } catch (e) { } return r; }; }
 // ---------- ⏱️ v71 매 프레임 ----------
-{ const _ct71 = contentTick; contentTick = function (dt) { const r = _ct71.apply(this, arguments); try { V71.t += dt; fkTick(dt); v71RodFx(dt); V71.ct = (V71.ct || 0) - dt; if (V71.ct <= 0) { V71.ct = 0.4; chatTick(); if (V71.inv && Date.now() > V71.inv.until) { V71.inv = null; ivBar.style.display = 'none'; } } V71.lastPh = ph; } catch (e) { if (V71.err++ < 3) console.warn('v71', e); } return r; }; }
+{ const _ct71 = contentTick; contentTick = function (dt) { const r = _ct71.apply(this, arguments); try { V71.t += dt; fkTick(dt); v71RodFx(dt); bobMkTick(); V71.ct = (V71.ct || 0) - dt; if (V71.ct <= 0) { V71.ct = 0.4; chatTick(); if (V71.inv && Date.now() > V71.inv.until) { V71.inv = null; ivBar.style.display = 'none'; } } V71.lastPh = ph; } catch (e) { if (V71.err++ < 3) console.warn('v71', e); } return r; }; }
 
 // ============ 🧩 v72 : 수족관 공유 전시 · 날씨 주기 · 🎪 탭 정리 · 마을 최적화 ============
 const V72 = { t: 0, err: 0 };
